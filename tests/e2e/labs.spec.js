@@ -260,6 +260,57 @@ test.describe('decomp drill', () => {
     await expect(answer).toHaveValue('Keep the operator workflow but queue offline writes.');
   });
 
+  test('a completed drill can be unmarked, and the XP goes down', async ({ page }) => {
+    await page.goto('#/labs/decomp/d1');
+    const button = page.locator('[data-action="drill-complete"]');
+    const chip = page.locator('.page-head').getByText('Completed');
+    await button.click();
+    await expect(button).toHaveText('Completed');
+    await expect(chip).toBeVisible();
+    await expect(page.locator('#xpPill')).toContainText('· 75 XP');
+    await button.click();
+    await expect(button).toHaveText('Mark drill complete');
+    await expect(button).toBeFocused();
+    await expect(chip).toHaveCount(0);
+    await expect(page.locator('#xpPill')).toContainText('· 0 XP');
+    await expect(page.locator('[data-action="drill-rerun"]')).toHaveCount(0);
+    await page.reload();
+    await expect(button).toHaveText('Mark drill complete');
+  });
+
+  test('Run again gives an empty drill and keeps it completed', async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-01-01T09:00:00Z') });
+    await page.goto('#/labs/decomp/d1');
+    const scope = page.locator('textarea[data-note="d1:scope"]');
+    await scope.fill('Truck turn time.');
+    await page.click('[data-action="drill-twist"]');
+    await page.locator('label.task').first().click();
+    await page.click('[data-action="drill-start"]');
+    await page.clock.runFor(65_000);
+    await page.click('[data-action="drill-complete"]');
+    await expect(page.locator('#drillClock')).toHaveText(/^43:5/);
+
+    const again = page.getByRole('button', { name: 'Run again' });
+    page.once('dialog', (dialog) => dialog.dismiss());
+    await again.click();
+    await expect(scope).toHaveValue('Truck turn time.');
+
+    page.on('dialog', (dialog) => dialog.accept());
+    await again.click();
+    const isEmpty = async () => {
+      await expect(scope).toHaveValue('');
+      await expect(page.locator('input[data-rubric]:checked')).toHaveCount(0);
+      await expect(page.locator('[data-action="drill-twist"]')).toBeVisible();
+      await expect(page.locator('#drillClock')).toHaveText('45:00');
+      await expect(page.locator('[data-action="drill-start"]')).toHaveText('Start');
+      await expect(page.locator('[data-action="drill-complete"]')).toHaveText('Completed');
+    };
+    await isEmpty();
+    await expect(again).toBeFocused();
+    await page.reload();
+    await isEmpty();
+  });
+
   test('prompt list shows all twelve prompts', async ({ page }) => {
     await page.goto('#/labs/decomp');
     expect(await page.locator('.case-card').count()).toBeGreaterThanOrEqual(12);
