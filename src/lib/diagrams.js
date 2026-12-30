@@ -138,7 +138,7 @@ export function renderDeploymentPipelineSvg(activeId = 'embed') {
   }).join('');
 
   const svg = `<div class="dg-canvas">
-    <svg class="interactive-svg" viewBox="0 0 800 215" role="img" aria-label="The deployment lifecycle: embed, decompose, prototype, harden, feed back to the product, then repeat. Stage ${active.num}, ${esc(active.title)}, is selected.">
+    <svg class="interactive-svg" viewBox="0 0 800 215" style="--dg-w:800px" role="img" aria-label="The deployment lifecycle: embed, decompose, prototype, harden, feed back to the product, then repeat. Stage ${active.num}, ${esc(active.title)}, is selected.">
       <path d="M720 142 C720 205 80 205 80 144" class="dg-loop"/>
       <path d="M73 154 L80 142 L88 153" class="dg-loop-head"/>
       <text x="400" y="207" text-anchor="middle" class="dg-caption">↺ every deployment feeds the next one</text>
@@ -220,7 +220,7 @@ export function renderRoleMatrixSvg(activeRoleId = 'fde') {
   const ghost = role.id !== 'fde' ? `<polygon points="${poly(ROLE_COMPARISONS.fde.scores)}" class="dg-ghost"/>
     <text x="10" y="345" class="dg-caption dg-caption-accent">- - FDE profile for comparison</text>` : '';
 
-  const svg = `<div class="dg-canvas"><svg class="interactive-svg" viewBox="0 0 500 355" role="img" aria-label="Radar comparing ${esc(role.name)} on code depth ${role.scores.code}, ambiguity ${role.scores.ambiguity}, prototyping speed ${role.scores.speed} and client facing ${role.scores.client}, out of 100.">
+  const svg = `<div class="dg-canvas"><svg class="interactive-svg" viewBox="0 0 500 355" style="--dg-w:500px" role="img" aria-label="Radar comparing ${esc(role.name)} on code depth ${role.scores.code}, ambiguity ${role.scores.ambiguity}, prototyping speed ${role.scores.speed} and client facing ${role.scores.client}, out of 100.">
     ${rings}${axes}${ghost}
     <polygon points="${poly(role.scores)}" class="dg-radar-poly" style="--dg:${role.color}"/>
     ${ROLE_AXES.map((a, i) => { const [x, y] = pt(i, role.scores[a.key]); return `<circle cx="${x}" cy="${y}" r="5" class="dg-radar-dot" style="--dg:${role.color}"/>`; }).join('')}
@@ -301,7 +301,7 @@ export function renderPillarsPentagramSvg(activePillarId = 'software_engineering
     </g>`;
   }).join('');
 
-  const svg = `<div class="dg-canvas"><svg class="interactive-svg" viewBox="0 0 440 400" role="img" aria-label="Pentagon of the five pillars. ${esc(pillar.name)} is selected.">
+  const svg = `<div class="dg-canvas"><svg class="interactive-svg" viewBox="0 0 440 400" style="--dg-w:440px" role="img" aria-label="Pentagon of the five pillars. ${esc(pillar.name)} is selected.">
     ${grid}${axes}<polygon points="${shape}" class="dg-radar-poly" style="--dg:${pillar.color}"/>${nodes}
   </svg></div>`;
 
@@ -375,7 +375,7 @@ export function renderToolkitPyramidSvg(activeLayerId = 'terminal') {
     </g>`;
   }).join('');
 
-  const svg = `<div class="dg-canvas"><svg class="interactive-svg" viewBox="0 0 ${W} 255" role="img" aria-label="Toolkit stack, learned bottom-up from terminal to applied AI. ${esc(layer.title)} is selected.">${tiers}</svg></div>`;
+  const svg = `<div class="dg-canvas"><svg class="interactive-svg" viewBox="0 0 ${W} 255" style="--dg-w:${W}px" role="img" aria-label="Toolkit stack, learned bottom-up from terminal to applied AI. ${esc(layer.title)} is selected.">${tiers}</svg></div>`;
 
   return card(name,
     { eyebrow: 'Interactive stack', title: 'The toolkit, bottom-up', text: 'Learn from the base: every layer leans on the ones below it. Select a layer for the tools, a real command and the trap.' },
@@ -441,7 +441,7 @@ export function renderTrustCurveSvg(activeId = 'week1') {
     </g>`;
   }).join('');
 
-  const svg = `<div class="dg-canvas"><svg class="interactive-svg" viewBox="0 0 720 265" role="img" aria-label="Customer trust rises over the first 90 days, with a dip after the first demo. ${esc(m.label)}, ${esc(m.title)}, is selected.">
+  const svg = `<div class="dg-canvas"><svg class="interactive-svg" viewBox="0 0 720 265" style="--dg-w:720px" role="img" aria-label="Customer trust rises over the first 90 days, with a dip after the first demo. ${esc(m.label)}, ${esc(m.title)}, is selected.">
     <defs><linearGradient id="dg-trust-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity="0.28"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
     ${[70, 130, 190].map((y) => `<line x1="40" y1="${y}" x2="700" y2="${y}" class="dg-grid"/>`).join('')}
     <line x1="40" y1="${base}" x2="700" y2="${base}" class="dg-axis"/>
@@ -525,7 +525,7 @@ export function renderTriageLadderSvg(activeId = 'dns') {
   }).join('');
   const rise = rungY(0) - rungY(idx);
 
-  const svg = `<div class="dg-canvas"><svg class="interactive-svg" viewBox="0 0 520 320" role="img" aria-label="Triage ladder from DNS at the bottom to data at the top. Layers below ${esc(layer.title)} are ruled out; ${esc(layer.title)} is being investigated.">
+  const svg = `<div class="dg-canvas"><svg class="interactive-svg" viewBox="0 0 520 320" style="--dg-w:520px" role="img" aria-label="Triage ladder from DNS at the bottom to data at the top. Layers below ${esc(layer.title)} are ruled out; ${esc(layer.title)} is being investigated.">
     <line x1="70" y1="${rungY(0) + 18}" x2="70" y2="${rungY(TRIAGE_LAYERS.length - 1) - 18}" class="dg-axis"/>
     <line x1="70" y1="${rungY(0)}" x2="70" y2="${rungY(idx)}" class="dg-link is-done" pathLength="1"/>
     <text x="0" y="0" transform="translate(48 ${rungY(0) + 14}) rotate(-90)" class="dg-caption">start at the bottom →</text>
@@ -600,7 +600,7 @@ export function renderFlywheelSvg(activeId = 'deploy') {
     </g>`;
   }).join('');
 
-  const svg = `<div class="dg-canvas"><svg class="interactive-svg dg-square" viewBox="0 0 400 400" role="img" aria-label="Flywheel: deploy, measure, generalize, upstream, accelerate, and back to deploy. ${esc(step.title)} is selected.">
+  const svg = `<div class="dg-canvas"><svg class="interactive-svg dg-square" viewBox="0 0 400 400" style="--dg-w:400px" role="img" aria-label="Flywheel: deploy, measure, generalize, upstream, accelerate, and back to deploy. ${esc(step.title)} is selected.">
     <defs><marker id="dg-fly-arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="dg-arrow-head"/></marker></defs>
     <circle cx="${cx}" cy="${cy}" r="${R + 46}" class="dg-orbit"/>
     ${arcs}
@@ -691,7 +691,7 @@ export function renderSimulatorArchitectureSvg(sim, run) {
       </div>
     </div>
     <div class="dg-canvas">
-      <svg class="interactive-svg" viewBox="0 0 680 170" role="img" aria-label="Client systems feed your pipeline, which serves the operations users. Trust ${run.trust}, integrity ${run.integrity}, velocity ${run.velocity}.">
+      <svg class="interactive-svg" viewBox="0 0 680 170" style="--dg-w:680px" role="img" aria-label="Client systems feed your pipeline, which serves the operations users. Trust ${run.trust}, integrity ${run.integrity}, velocity ${run.velocity}.">
         <rect x="250" y="20" width="410" height="135" rx="10" class="dg-boundary"/>
         <text x="264" y="40" class="dg-caption">CUSTOMER NETWORK · SSO · RESTRICTED EGRESS</text>
         <line x1="150" y1="95" x2="280" y2="95" class="dg-flow" style="--dg:${health(run.integrity)}; --speed:${(2.4 - run.velocity / 60).toFixed(2)}s"/>
@@ -734,7 +734,7 @@ export function renderCaseArchitectureSvg(caseStudy) {
     <h3 class="dg-title">How the solution is partitioned</h3>
     <p class="dg-sub">Each phase below is one box here: data flows left to right. Present it in this order in an interview.</p>
     <div class="dg-canvas">
-      <svg class="interactive-svg" viewBox="0 0 ${W} 170" role="img" aria-label="${phases.length} phases for ${esc(caseStudy.title)}: ${phases.map((p) => esc(p.phase.replace(/^\d+\.\s*/, ''))).join(', then ')}.">
+      <svg class="interactive-svg" viewBox="0 0 ${W} 170" style="--dg-w:${W}px" role="img" aria-label="${phases.length} phases for ${esc(caseStudy.title)}: ${phases.map((p) => esc(p.phase.replace(/^\d+\.\s*/, ''))).join(', then ')}.">
         <defs><marker id="dg-case-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="dg-arrow-head"/></marker></defs>
         ${boxes}
       </svg>
@@ -767,7 +767,7 @@ export function renderPlaybookPipelineSvg(company, activeIdx = 0) {
   return card(`${name}`,
     { eyebrow: 'Interactive interview loop', title: `${company.name} interview rounds`, text: 'Select a round to see what it tests.' },
     selector(name, 'Interview round', stages.map((s, i) => ({ id: `${company.id}:${i}`, label: `Round ${i + 1}` })), `${company.id}:${idx}`),
-    `<div class="dg-canvas"><svg class="interactive-svg" viewBox="0 0 760 120" role="img" aria-label="${stages.length} interview rounds at ${esc(company.name)}. Round ${idx + 1}, ${esc(cur.stage)}, is selected.">
+    `<div class="dg-canvas"><svg class="interactive-svg" viewBox="0 0 760 120" style="--dg-w:760px" role="img" aria-label="${stages.length} interview rounds at ${esc(company.name)}. Round ${idx + 1}, ${esc(cur.stage)}, is selected.">
       <line x1="${xAt(0)}" y1="45" x2="${xAt(stages.length - 1)}" y2="45" class="dg-track"/>
       ${idx > 0 ? `<line x1="${xAt(0)}" y1="45" x2="${xAt(idx)}" y2="45" class="dg-track is-brand" style="--dg:${color}" pathLength="1"/>` : ''}
       ${nodes}

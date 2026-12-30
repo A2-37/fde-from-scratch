@@ -4,11 +4,21 @@ import {
   esc, pad, pct, cleanTitle, todayKey, searchMatcher, XP, RANKS, rankFor, totalXP,
   SIM_START, gradeFor, simScore, applyImpact, fmtClock, phaseAt
 } from '../../src/lib/core.js';
+import { ALL_LEVELS, QUESTION_LEVELS, levelMatches } from '../../src/lib/questions.js';
 import { decompPhases } from '../../src/data/labs.js';
 
 const emptyProgress = () => ({
   tasks: {}, lessons: {}, practiced: {}, studied: {}, sims: {}, diagDone: false,
   projects: {}, drills: {}, storiesAwarded: {}, readRes: {}
+});
+
+test('a level filter keeps its own level and questions for all levels', () => {
+  const [entry, senior] = QUESTION_LEVELS;
+  for (const level of [ALL_LEVELS, entry, senior]) assert.equal(levelMatches(level, 'all'), true);
+  assert.equal(levelMatches(entry, entry), true);
+  assert.equal(levelMatches(ALL_LEVELS, entry), true);
+  assert.equal(levelMatches(senior, entry), false);
+  assert.equal(levelMatches(entry, senior), false);
 });
 
 describe('esc', () => {
