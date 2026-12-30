@@ -284,6 +284,57 @@ test.describe('decomp drill', () => {
     await expect(answer).toHaveValue('Keep the operator workflow but queue offline writes.');
   });
 
+  test('a completed drill can be unmarked, and the XP goes down', async ({ page }) => {
+    await page.goto('#/labs/decomp/d1');
+    const button = page.locator('[data-action="drill-complete"]');
+    const chip = page.locator('.page-head').getByText('Completed');
+    await button.click();
+    await expect(button).toHaveText('Completed');
+    await expect(chip).toBeVisible();
+    await expect(page.locator('#xpPill')).toContainText('· 75 XP');
+    await button.click();
+    await expect(button).toHaveText('Mark drill complete');
+    await expect(button).toBeFocused();
+    await expect(chip).toHaveCount(0);
+    await expect(page.locator('#xpPill')).toContainText('· 0 XP');
+    await expect(page.locator('[data-action="drill-rerun"]')).toHaveCount(0);
+    await page.reload();
+    await expect(button).toHaveText('Mark drill complete');
+  });
+
+  test('Run again gives an empty drill and keeps it completed', async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-01-01T09:00:00Z') });
+    await page.goto('#/labs/decomp/d1');
+    const scope = page.locator('textarea[data-note="d1:scope"]');
+    await scope.fill('Truck turn time.');
+    await page.click('[data-action="drill-twist"]');
+    await page.locator('label.task').first().click();
+    await page.click('[data-action="drill-start"]');
+    await page.clock.runFor(65_000);
+    await page.click('[data-action="drill-complete"]');
+    await expect(page.locator('#drillClock')).toHaveText(/^43:5/);
+
+    const again = page.getByRole('button', { name: 'Run again' });
+    page.once('dialog', (dialog) => dialog.dismiss());
+    await again.click();
+    await expect(scope).toHaveValue('Truck turn time.');
+
+    page.on('dialog', (dialog) => dialog.accept());
+    await again.click();
+    const isEmpty = async () => {
+      await expect(scope).toHaveValue('');
+      await expect(page.locator('input[data-rubric]:checked')).toHaveCount(0);
+      await expect(page.locator('[data-action="drill-twist"]')).toBeVisible();
+      await expect(page.locator('#drillClock')).toHaveText('45:00');
+      await expect(page.locator('[data-action="drill-start"]')).toHaveText('Start');
+      await expect(page.locator('[data-action="drill-complete"]')).toHaveText('Completed');
+    };
+    await isEmpty();
+    await expect(again).toBeFocused();
+    await page.reload();
+    await isEmpty();
+  });
+
   test('prompt list shows all twelve prompts', async ({ page }) => {
     await page.goto('#/labs/decomp');
     expect(await page.locator('.case-card').count()).toBeGreaterThanOrEqual(12);
@@ -299,6 +350,75 @@ test('story bank marks a complete STAR story and saves it', async ({ page }) => 
   await expect.poll(() => page.evaluate(() => localStorage.getItem('fde_stories'))).toContain('Example action');
   await page.reload();
   await expect(page.locator('textarea[data-story="s1:action"]')).toHaveValue(/Example action/);
+});
+
+test.describe('when the browser cannot save', () => {
+  const notice = (page) => page.locator('#saveNotice');
+  const fillStory = async (page) => {
+    for (const f of ['situation', 'task', 'action', 'result']) {
+      await page.fill(`textarea[data-story="s1:${f}"]`, `Example ${f} text that is long enough to count.`);
+    }
+  };
+
+  test('a failed save shows one notice that stays until everything is saved', async ({ page }) => {
+    await page.addInitScript(() => {
+      const real = Storage.prototype.setItem;
+      window.full = ['fde_stories', 'fde_stories_awarded'];
+      Storage.prototype.setItem = function (key, value) {
+        if (window.full.includes(key)) throw new DOMException('full', 'QuotaExceededError');
+        return real.call(this, key, value);
+      };
+      window.noticeChanges = 0;
+      document.addEventListener('DOMContentLoaded', () => new MutationObserver(() => { window.noticeChanges += 1; })
+        .observe(document.getElementById('saveNotice'), { childList: true, characterData: true, subtree: true }));
+    });
+    await page.goto('#/labs/stories');
+    await expect(notice(page)).toBeEmpty();
+    await fillStory(page);
+    await expect(notice(page)).toHaveText('Your browser is not saving progress. Copy your notes before you close this tab.');
+    await expect(notice(page)).toHaveRole('status');
+
+    // Other saves work, but the story is still not saved. The notice stays on other pages too.
+    await page.locator('.tabbar a, .nav-link').filter({ hasText: 'Library', visible: true }).first().click();
+    await page.locator('[data-action="toggle-resource"]').first().click();
+    await expect(notice(page)).toContainText('not saving');
+    await expect(notice(page)).toBeInViewport();
+    expect(await page.evaluate(() => window.noticeChanges), 'announced once').toBe(1);
+
+    await page.evaluate(() => { window.full = []; });
+    await page.goto('#/labs/stories');
+    await page.fill('textarea[data-story="s2:task"]', 'Saved again.');
+    await expect(notice(page)).toBeEmpty();
+    // What failed before is saved as well.
+    expect(await page.evaluate(() => localStorage.getItem('fde_stories'))).toMatch(/Example result.*Saved again\./);
+    expect(await page.evaluate(() => localStorage.getItem('fde_stories_awarded'))).toBe('{"s1":true}');
+  });
+
+  test('the guide works when storage is blocked, and the notice goes when a later save works', async ({ page }) => {
+    await page.addInitScript(() => {
+      window.blocked = true;
+      const real = Object.getOwnPropertyDescriptor(Window.prototype, 'localStorage') || Object.getOwnPropertyDescriptor(window, 'localStorage');
+      Object.defineProperty(window, 'localStorage', { get() {
+        if (window.blocked) throw new DOMException('blocked', 'SecurityError');
+        return real.get.call(window);
+      } });
+    });
+    await page.goto('#/labs/decomp/d1');
+    await expect(page.locator('h1')).toBeVisible();
+    await expect(notice(page)).toBeEmpty();
+    await page.fill('textarea[data-note="d1:scope"]', 'One');
+    await expect(notice(page)).toContainText('not saving');
+    await page.evaluate(() => { window.blocked = false; });
+    await page.fill('textarea[data-note="d1:scope"]', 'Two');
+    await expect(notice(page)).toBeEmpty();
+  });
+
+  test('no notice appears when saving works', async ({ page }) => {
+    await page.goto('#/labs/stories');
+    await fillStory(page);
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('fde_stories'))).toContain('Example result');
+    await expect(notice(page)).toBeEmpty();
+  });
 });
 
 test('question search covers answers and lists title or prompt matches first', async ({ page }) => {
