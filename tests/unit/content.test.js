@@ -134,6 +134,14 @@ describe('content guardrails', () => {
     for (const s of simulations) s.stages.forEach((st, i) => assert.ok(st.options.length >= 2, `${s.id} stage ${i + 1}`));
   });
 
+  test('the best simulation option is not the longest one in most stages', () => {
+    const stages = simulations.flatMap((s) => s.stages);
+    const netImpact = (o) => Object.values(o.impact).reduce((a, b) => a + b, 0);
+    const top = (options, by) => options.reduce((a, b) => (by(b) > by(a) ? b : a));
+    const obvious = stages.filter(({ options }) => top(options, netImpact) === top(options, (o) => o.text.length));
+    assert.ok(obvious.length < stages.length / 2, obvious.map((st) => st.title).join(', '));
+  });
+
   test('roadmap tracks are roughly twelve weeks', () => {
     for (const [id, track] of Object.entries(experienceLevels)) {
       assert.ok(track.weeks.length >= 3, `${id} has ${track.weeks.length} phases`);
