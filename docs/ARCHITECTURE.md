@@ -4,7 +4,7 @@ FDE from Scratch is a static single-page app with no runtime dependencies: one H
 
 ```text
 index.html            Shell: CSP, header, <main id="app">, footer, mobile tab bar, toast region
-src/theme-init.js     Applies the saved theme before first paint (classic script, so the CSP needs no inline script)
+src/theme-init.js     Applies the saved theme and toolbar colour before first paint (classic script, so the CSP needs no inline script)
 styles/main.css       Design tokens (dark + light), reset, layout, header, footer, tab bar
 styles/components.css Every component: hero, journey route, stations, labs, library, drill…
 src/main.js           Router, state, views and actions
