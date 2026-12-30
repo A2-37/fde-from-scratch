@@ -33,7 +33,7 @@ const { caseStudies } = await load('caseStudies.js');
 const { questionBank } = await load('questionBank.js');
 const { orientationLessons } = await load('foundations.js');
 const { resources, resourceTopics } = await load('resources.js');
-const { portfolioProjects, decompPhases, decompRubric, decompPrompts, storyPrompts, starFields } = await load('labs.js');
+const { portfolioProjects, decompPhases, decompRubric, decompPrompts, outlineParts, storyPrompts, starFields } = await load('labs.js');
 
 const unique = (label, ids) => {
   const seen = new Set();
@@ -118,6 +118,14 @@ unique('decomp prompts', decompPrompts.map((d) => d.id));
 decompPrompts.forEach((d) => {
   required(`decomp ${d.id}`, d, ['domain', 'level', 'title', 'prompt', 'twist']);
   if (!LEVELS.has(d.level)) fail(`decomp ${d.id}: level must be Start, Core or Deep`);
+  if (!d.reference === !d.outline) fail(`decomp ${d.id}: needs either a reference or an outline`);
+  if (d.outline) required(`decomp ${d.id} outline`, d.outline, outlineParts.map((p) => p.id));
+  if (d.reference) {
+    const { question, caseStudy } = d.reference;
+    if (!question === !caseStudy) fail(`decomp ${d.id}: reference needs either a question or a caseStudy`);
+    if (question && !questionBank.some((q) => q.id === question)) fail(`decomp ${d.id}: unknown question "${question}"`);
+    if (caseStudy && !caseStudies.some((c) => c.id === caseStudy)) fail(`decomp ${d.id}: unknown case "${caseStudy}"`);
+  }
 });
 unique('story prompts', storyPrompts.map((s) => s.id));
 unique('STAR fields', starFields.map((f) => f.id));

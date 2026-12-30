@@ -133,7 +133,7 @@ Long-form guides live in [`docs/guides/`](docs/guides). Each one starts with an 
 
 ### Add a portfolio project or decomp prompt
 
-See the existing entries in `labs.js`. A project needs a realistic customer **brief**, what to **build**, four testable **criteria**, the **proof** to show, and Library `resources` IDs that exist. A decomp prompt needs a **twist** — a constraint the interviewer adds halfway through.
+See the existing entries in `labs.js`. A project needs a realistic customer **brief**, what to **build**, four testable **criteria**, the **proof** to show, and Library `resources` IDs that exist. A decomp prompt needs a **twist** — a constraint the interviewer adds halfway through. It also needs an answer to compare with: a `reference` to a question (`{ question: 'qb_1' }`) or a case (`{ caseStudy: 'cs_ontology' }`), or a short `outline`.
 
 ### Add a simulation
 
