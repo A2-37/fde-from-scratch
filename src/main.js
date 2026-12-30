@@ -338,7 +338,7 @@ function render({ fromNavigation = false } = {}) {
   reopen();
 
   if (routeChanged) {
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    window.scrollTo({ top: history.state?.scrollY ?? 0, behavior: 'instant' }); // a new link has no saved position
     if (lastPath !== null) document.getElementById('main')?.focus({ preventScroll: true });
   } else {
     window.scrollTo({ top: scrollY, behavior: 'instant' });
@@ -2056,6 +2056,15 @@ window.addEventListener('pagehide', stopTicker);
 window.addEventListener('pageshow', (e) => {
   if (e.persisted && document.getElementById('drillClock')) rerender();
 });
+
+// Keep the scroll position in the history entry, so Back returns to the same place in a list.
+history.scrollRestoration = 'manual';
+let scrollTimer = null;
+const saveScroll = () => { clearTimeout(scrollTimer); history.replaceState({ ...history.state, scrollY: window.scrollY }, ''); };
+window.addEventListener('scroll', () => { clearTimeout(scrollTimer); scrollTimer = setTimeout(saveScroll, 100); }, { passive: true });
+// A link can be followed before the timer fires. Once the entry has changed, a waiting save belongs to the old page.
+document.addEventListener('click', (e) => { if (e.target.closest('a[href^="#/"]')) saveScroll(); }, { capture: true });
+window.addEventListener('popstate', () => clearTimeout(scrollTimer));
 
 window.addEventListener('beforeunload', () => { persist('fde_drills', 'drills'); persist('fde_stories', 'stories'); });
 
