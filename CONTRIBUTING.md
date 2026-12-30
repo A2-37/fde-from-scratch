@@ -135,6 +135,8 @@ Long-form guides live in [`docs/guides/`](docs/guides). Each one starts with an 
 
 See the existing entries in `labs.js`. A project needs a realistic customer **brief**, what to **build**, four testable **criteria**, the **proof** to show, and Library `resources` IDs that exist. A decomp prompt needs a **twist** — a constraint the interviewer adds halfway through.
 
+If learners need files for a project, add a script under `starter/` that makes them with an answer key, and point to it with `starter`. `python3 -m unittest discover -s starter` checks the scripts.
+
 ### Add a simulation
 
 Each stage has 2–3 options. `impact` uses only `trust`, `integrity` and `velocity` (positive or negative). Write `feedback` that teaches *why* a choice is good or bad, not just whether it is.
