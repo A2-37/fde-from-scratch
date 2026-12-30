@@ -34,7 +34,7 @@ Progress, XP, ranks, notes and stories are saved in your browser. There are no a
 - **Story bank** — eight behavioral prompts every FDE loop asks, in STAR form, exportable as Markdown.
 - **Skill diagnostic** — 15 scenario questions across five pillars, a radar of your strengths, a recommended track and resources for your weakest area.
 - **Decomp cases** — 5 end-to-end architectures with entity models, ingestion, writeback and trade-offs.
-- **Question bank** — 30 prompts across eight categories with model answers, red flags and follow-up probes.
+- **Question bank** — 36 prompts across nine categories with model answers, red flags and follow-up probes. The SQL prompts come with sample data you can run.
 
 ### Field guides
 
