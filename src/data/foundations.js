@@ -17,8 +17,8 @@ export const orientationLessons = [
       { type: "diagram", name: "lifecycle" },
       { type: "check", id: "o1-c1", question: "A customer's VP says: \"We need AI to fix our supply chain.\" Which first move fits the FDE loop?", options: [
         "Start fine-tuning a model on whatever data you can get access to.",
-        "Sit with the planners who deal with late shipments, learn their workflow and data, then propose a first milestone.",
-        "Send a 40-page proposal covering every possible AI use case.",
+        "Sit with the planners who handle late shipments, then propose a first milestone.",
+        "Send a 40-page proposal that covers every possible AI use case, so the VP can choose from it.",
         "Ask the VP for a complete written specification before you start."
       ], answer: 1, explain: "Embed, then decompose. You can't scope a useful milestone until you've seen the real workflow, the real data and who decides. Models and proposals come later, and FDEs rarely receive a spec." }
     ]
@@ -43,8 +43,8 @@ export const orientationLessons = [
       { type: "p", text: "Titles are not standardized. Some companies call this role forward deployed engineer, others field engineer, deployment strategist or solutions engineer, and the same title can mean different things at different companies. Read the job description, not just the title." },
       { type: "check", id: "o2-c1", question: "You're a strong product engineer moving into an FDE role. Based on the comparison above, what should you train hardest?", options: [
         "Algorithms and data structures.",
-        "Client communication and working without a spec — writing recaps, running discovery, handling pushback.",
-        "Writing longer design documents before you build anything.",
+        "Client communication and working without a spec.",
+        "Writing longer and more complete design documents before you build anything.",
         "Learning more programming languages."
       ], answer: 1, explain: "Product SWEs already have the coding depth. The gap is the client-facing half: ambiguity, discovery and communication. That's what the journey weights for this background." }
     ]
@@ -66,8 +66,8 @@ export const orientationLessons = [
       { type: "p", text: "Every phase in your track maps to one of these days. That is why the journey mixes coding, data, infrastructure, decomposition and people skills instead of treating them as separate subjects." },
       { type: "check", id: "o3-c1", question: "Wednesday's 4pm demo goes badly: dispatchers say half the screen is wrong. What does a good FDE do next?", options: [
         "Defend the design — the requirements were unclear.",
-        "Write down exactly what was wrong, fix the top issues overnight and show them again tomorrow.",
-        "Pause the build until a full requirements document is signed off.",
+        "List what was wrong, fix the top issues overnight and show them again.",
+        "Pause the build until every department has signed off a full requirements document.",
         "Escalate to the VP that the dispatchers are resistant to change."
       ], answer: 1, explain: "A demo that surfaces wrong assumptions is the point of prototyping early. Capture the feedback, iterate fast and show progress — that is how trust gets built." }
     ]
@@ -140,8 +140,8 @@ export const orientationLessons = [
       { type: "callout", tone: "amber", title: "The trap", text: "Watching courses feels like progress. It isn't until you've built something without the video open. Aim for at least half your hours on building, not watching." },
       { type: "check", id: "o13-c1", question: "You've finished two programming courses but freeze when you open an empty editor. What's the best next step?", options: [
         "Start a third, more advanced course.",
-        "Build small projects of your own from a blank file, looking things up as you go.",
-        "Skip ahead to system design interview prep.",
+        "Build small projects of your own from a blank file.",
+        "Skip ahead to system design, since tools now write most of the code.",
         "Memorize common LeetCode solutions."
       ], answer: 1, explain: "Courses teach recognition; building from a blank file teaches recall. FDE work is mostly the second — a customer problem with no tutorial." }
     ]
@@ -197,8 +197,8 @@ export const orientationLessons = [
       ] },
       { type: "check", id: "o8-c1", question: "Day 3 at a new customer. The sponsor wants a demo in two weeks, and your VPN and data access aren't approved yet. What's the best move?", options: [
         "Wait for access, then build as fast as you can.",
-        "Ask for a sample export or schema, build against it, and chase access in parallel — while asking security what production needs.",
-        "Build on synthetic data that matches the documented schema and swap later.",
+        "Ask for a sample export, build against it, and ask security early what production needs.",
+        "Build on synthetic data that matches the documented schema and swap in the real data shortly before the demo.",
         "Ask the sponsor to tell security to skip the review."
       ], answer: 1, explain: "Work in parallel. Real sample data surfaces the messy edge cases synthetic data hides, and asking security early avoids a redesign later. Pressuring the sponsor to skip review burns the trust you are trying to build." },
       { type: "check", id: "o8-c2", question: "Which makes the best first win?", options: [
@@ -275,8 +275,8 @@ export const orientationLessons = [
         "\"The project is on track.\""
       ], answer: 2, explain: "It uses the customer's units, shows the arithmetic, and has a named customer confirming it. Architecture details and sentiment matter, but neither renews a contract." },
       { type: "check", id: "o10-c2", question: "You built a custom fix for one customer. When should it go upstream to the product?", options: [
-        "Immediately — every fix should be productized.",
-        "When the same need appears across several customers, or it clearly generalizes.",
+        "Immediately — every fix should be productized, so that no customer runs special code.",
+        "When several customers turn out to have the same need.",
         "Never — custom work makes you indispensable.",
         "Only if the customer pays extra for it."
       ], answer: 1, explain: "Generalizing from one example usually produces the wrong abstraction. A common rule of thumb is to wait until about three customers need it, then separate configuration from logic and propose it with evidence." }
@@ -306,14 +306,14 @@ export const orientationLessons = [
       ] },
       { type: "callout", tone: "accent", title: "Write the success criteria down", text: "Before a pilot starts, agree on three to five measurable criteria, the baseline for each and who will judge them. A pilot without written criteria can't be won — it just ends." },
       { type: "check", id: "o12-c1", question: "Two weeks into a pilot, the champion asks for a feature that wasn't in the agreed success criteria. What's the best response?", options: [
-        "Build it immediately to keep them happy.",
+        "Build it immediately to keep them happy. The champion decides about the renewal, so goodwill matters most now.",
         "Refuse — it's out of scope.",
-        "Check whether it affects the agreed criteria; if it's important, agree in writing what moves or drops to fit it in.",
+        "Check it against the agreed criteria, and agree in writing what moves if it goes in.",
         "Escalate to procurement to amend the contract."
       ], answer: 2, explain: "The criteria are how the pilot gets judged. Trading scope openly keeps the champion's trust and protects the result they'll need to show their own boss." },
       { type: "check", id: "o12-c2", question: "Which statement belongs in a readout to an economic buyer?", options: [
-        "We migrated the pipeline to a lakehouse with incremental CDC.",
-        "Claims triage time fell from 3 days to 4 hours across the pilot team, freeing about 2 analyst-weeks a month.",
+        "We migrated the claims pipeline to a lakehouse with incremental change data capture.",
+        "Claims triage fell from 3 days to 4 hours across the pilot team.",
         "Users said they liked the new interface.",
         "We closed 47 tickets this sprint."
       ], answer: 1, explain: "Economic buyers fund outcomes. A before-and-after measured in their units — time, money, risk — is what earns the next phase." }
@@ -349,8 +349,8 @@ export const orientationLessons = [
       ] },
       { type: "check", id: "o11-c1", question: "A customer analyst asks you to paste a sample of patient records into a public AI chatbot to draft a cleaning script. What do you do?", options: [
         "Do it — it's a small sample and saves time.",
-        "Remove the names first, then paste it.",
-        "Decline. Use synthetic or schema-only examples, or an approved tool inside their environment.",
+        "Remove the names first, then paste it, because the data is anonymous after that.",
+        "Decline, and use synthetic examples or an approved tool instead.",
         "Ask a colleague to do it instead."
       ], answer: 2, explain: "Health data is regulated, and removing names alone often doesn't de-identify it. A schema or synthetic rows are enough to write the script, and keeping their data inside approved boundaries is how you keep their trust." }
     ]
