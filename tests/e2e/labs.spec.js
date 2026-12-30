@@ -148,6 +148,16 @@ test('studying a case and setting a target playbook', async ({ page }) => {
   expect(await page.evaluate(() => localStorage.getItem('fde_target'))).toBe('"databricks"');
 });
 
+test('projects that need customer files link to their starter', async ({ page }) => {
+  for (const id of ['p-explorer', 'p-ingest']) {
+    await page.goto(`#/labs/projects/${id}`);
+    await expect(page.getByRole('link', { name: 'Get the starter' })).toHaveAttribute('href', `https://github.com/mchittineni/fde-from-scratch/tree/main/starter/${id}`);
+  }
+  await page.goto('#/labs/projects/p-rag');
+  await expect(page.locator('h1')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Get the starter' })).toHaveCount(0);
+});
+
 test('portfolio project ships when every criterion is met', async ({ page }) => {
   await page.goto('#/labs/projects');
   expect(await page.locator('.case-card').count()).toBeGreaterThanOrEqual(10);
