@@ -326,6 +326,7 @@ function render({ fromNavigation = false } = {}) {
   const focusKey = document.activeElement?.dataset?.key;
   const scrollY = window.scrollY;
   const routeChanged = path !== lastPath;
+  const reopen = routeChanged ? () => {} : keepOpen(app);
 
   if (routeChanged) stopTicker();
   if (view !== viewStart) state.onboard = null;
@@ -334,9 +335,10 @@ function render({ fromNavigation = false } = {}) {
   document.title = `${title} · FDE from Scratch`;
   renderChrome(path);
   after?.();
+  reopen();
 
   if (routeChanged) {
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    window.scrollTo({ top: history.state?.scrollY ?? 0, behavior: 'instant' }); // a new link has no saved position
     if (lastPath !== null) document.getElementById('main')?.focus({ preventScroll: true });
   } else {
     window.scrollTo({ top: scrollY, behavior: 'instant' });
@@ -344,11 +346,21 @@ function render({ fromNavigation = false } = {}) {
     // the focused control is gone or disabled: continue from the new step's heading, not the top of the page
     if (hadFocus && !app.contains(document.activeElement)) app.querySelector('[data-step]')?.focus({ preventScroll: true });
   }
+  syncRadioGroups();
   if (routeChanged) revealOnScroll(); // after the scroll reset, so on-screen checks are accurate
   lastPath = path;
 }
 
 const rerender = render;
+
+// Remember which <details> are open before a redraw. Call the returned function afterwards to open them again.
+function keepOpen(root) {
+  const open = [...root.querySelectorAll('details[open][data-details]')].map((d) => d.dataset.details);
+  return () => open.forEach((key) => {
+    const details = root.querySelector(`details[data-details="${CSS.escape(key)}"]`);
+    if (details) details.open = true;
+  });
+}
 
 // Replace one component in place instead of re-rendering the whole view, so a click on a diagram
 // or knowledge check doesn't replay animations elsewhere on the page.
@@ -372,6 +384,15 @@ function diagramHtml(name, value) {
 function playbookRound(co) {
   const [id, round] = (state.diagrams.playbook || '').split(':');
   return id === co.id ? Number(round) || 0 : 0;
+}
+
+// A radio group is one tab stop: the focused option, else the checked one, else the first.
+function syncRadioGroups() {
+  for (const group of app.querySelectorAll('[role="radiogroup"]')) {
+    const radios = [...group.querySelectorAll('[role="radio"]')];
+    const stop = radios.find((r) => r === document.activeElement) || radios.find((r) => r.getAttribute('aria-checked') === 'true') || radios[0];
+    radios.forEach((r) => { r.tabIndex = r === stop ? 0 : -1; });
+  }
 }
 
 // Fade sections in as they scroll into view. Runs only on route changes (in-place re-renders never
@@ -576,7 +597,7 @@ function viewHome() {
         <div class="section-head">
           <span class="eyebrow">// Where are you starting from?</span>
           <h2>Pick a track that fits today</h2>
-          <p>You can switch any time — your checkmarks carry over.</p>
+          <p>You can switch any time. Each track has its own milestones, and your progress on this one is kept for when you come back.</p>
         </div>
         <div class="track-grid">
           ${Object.values(experienceLevels).map((r) => `
@@ -1018,7 +1039,7 @@ function viewDiagnostic() {
             ? `<button class="btn btn-primary" type="button" data-action="quiz-finish" data-key="quiz-finish">See my results ${icon('arrowRight')}</button>`
             : `<button class="btn btn-secondary" type="button" data-action="quiz-next" data-key="quiz-next" ${i === total - 1 ? 'disabled' : ''}>Skip for now ${icon('arrowRight')}</button>`}
         </div>
-        <p class="kbd-hint">Press <span class="kbd">1</span>–<span class="kbd">${q.options.length}</span> to answer · <span class="kbd">←</span> <span class="kbd">→</span> to move</p>
+        <p class="kbd-hint">Press <span class="kbd">1</span>–<span class="kbd">${q.options.length}</span> to answer · <span class="kbd">↑</span> <span class="kbd">↓</span> between options · <span class="kbd">←</span> <span class="kbd">→</span> between questions</p>
       </div>
     </div>`
   };
@@ -1296,7 +1317,7 @@ function questionListHtml(list = filteredQuestions()) {
   if (!list.length) return `<div class="empty card">${icon('search', 'icon-lg')}<p class="mt-8">No questions match. Try a broader term or the All filter.</p></div>`;
 
   return list.map((q) => `
-    <details class="card q-card" data-qid="${q.id}">
+    <details class="card q-card" data-qid="${q.id}" data-details="q-${q.id}">
       <summary>
         <div>
           <div class="chip-row"><span class="chip chip-blue">${esc(q.category)}</span><span class="chip chip-mono">${esc(q.company)}</span><span class="chip chip-mono">${esc(q.level)}</span>${state.practiced[q.id] ? '<span class="chip chip-accent">Practiced</span>' : ''}</div>
@@ -1425,7 +1446,7 @@ function viewLibrary(_, params, fromNavigation) {
 }
 
 function fieldGuidesHtml() {
-  return `<section class="lib-group lib-guides" id="field-guides" aria-labelledby="field-guides-title">
+  return `<section class="lib-group lib-guides" id="field-guides" tabindex="-1" aria-labelledby="field-guides-title">
       <h2 class="lib-group-title" id="field-guides-title">Field guides <span class="dim mono">${fieldGuides.length}</span></h2>
       <p class="lead">Long-form manuals that go deeper than any single link: worked examples, templates, checklists and exercises.</p>
       <div class="lib-grid">
@@ -1635,7 +1656,7 @@ function viewDecomp([promptId]) {
             <section class="panel drill-phase">
               <div class="spread"><h2 class="drill-phase-title"><span class="step-n">${pad(i + 1)}</span> ${esc(ph.title)}</h2><span class="chip chip-mono">${ph.minutes} min</span></div>
               <p class="muted mt-8">${esc(ph.guide)}</p>
-              <details class="hint"><summary>${icon('bulb', 'icon-sm')} Show a hint</summary><p>${esc(ph.hint)}</p></details>
+              <details class="hint" data-details="hint-${ph.id}"><summary>${icon('bulb', 'icon-sm')} Show a hint</summary><p>${esc(ph.hint)}</p></details>
               <label class="sr-only" for="note-${ph.id}">Your notes for ${esc(ph.title)}</label>
               <textarea id="note-${ph.id}" class="notes" rows="5" data-note="${d.id}:${ph.id}" placeholder="Your notes…">${esc(ds.notes[ph.id] || '')}</textarea>
             </section>
@@ -1779,7 +1800,7 @@ function adoptRole(roleId) {
 
 const ACTIONS = {
   'home-pick'(el) {
-    if (state.onboarded) { adoptRole(el.dataset.role); toast('Track switched — checkmarks kept.'); location.hash = '#/journey'; }
+    if (state.onboarded) { adoptRole(el.dataset.role); toast('Track switched. Your progress on the other track is saved.'); location.hash = '#/journey'; }
     else { state.onboard = { step: 2, role: el.dataset.role, target: state.target }; location.hash = '#/start'; }
   },
   'pick-role'(el) { state.onboard.role = el.dataset.role; rerender(); },
@@ -1820,7 +1841,7 @@ const ACTIONS = {
     rerender(); window.scrollTo({ top: 0 });
   },
   'quiz-reset'() { state.quiz = {}; state.quizIndex = 0; persist('fde_quiz_answers', 'quiz'); rerender(); window.scrollTo({ top: 0 }); },
-  'adopt-role'(el) { adoptRole(el.dataset.role); toast('Journey switched — checkmarks kept.'); location.hash = '#/journey'; },
+  'adopt-role'(el) { adoptRole(el.dataset.role); toast('Track switched. Your progress on the other track is saved.'); location.hash = '#/journey'; },
   'sim-pick'(el) {
     const run = state.sim; const sim = simulations.find((s) => s.id === run.id);
     const opt = sim.stages[run.idx].options.find((o) => o.id === el.dataset.id);
@@ -1845,10 +1866,11 @@ const ACTIONS = {
   'toggle-practiced'(el) {
     const id = el.dataset.id;
     flag('practiced', 'fde_practiced', id, XP.practiced, 'Question practiced');
+    const reopen = keepOpen(app);
     document.getElementById('qList').innerHTML = questionListHtml();
+    reopen();
     renderChrome(parseHash().path);
-    const card = app.querySelector(`details[data-qid="${id}"]`);
-    if (card) { card.open = true; card.querySelector('[data-action="toggle-practiced"]')?.focus({ preventScroll: true }); }
+    app.querySelector(`details[data-qid="${id}"] [data-action="toggle-practiced"]`)?.focus({ preventScroll: true });
   },
   'q-cat'(el) {
     state.qCat = el.dataset.cat;
@@ -1943,6 +1965,21 @@ app.addEventListener('click', (e) => {
   ACTIONS[el.dataset.action]?.(el, e);
 });
 
+// Arrow keys move between the options of a radio group. Enter or Space chooses one, because choosing
+// an answer in the diagnostic moves on. There, left and right already change the question.
+app.addEventListener('keydown', (e) => {
+  const radio = e.target.closest('[role="radio"]');
+  if (!radio || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+  const sideways = parseHash().path !== '/labs/diagnostic';
+  const step = e.key === 'ArrowDown' || (sideways && e.key === 'ArrowRight') ? 1
+    : e.key === 'ArrowUp' || (sideways && e.key === 'ArrowLeft') ? -1 : 0;
+  if (!step) return;
+  e.preventDefault();
+  const radios = [...radio.closest('[role="radiogroup"]').querySelectorAll('[role="radio"]')];
+  radios[(radios.indexOf(radio) + step + radios.length) % radios.length].focus();
+  syncRadioGroups();
+});
+
 app.addEventListener('change', (e) => {
   const crit = e.target.closest('input[data-crit]');
   if (crit) {
@@ -2020,6 +2057,15 @@ window.addEventListener('pageshow', (e) => {
   if (e.persisted && document.getElementById('drillClock')) rerender();
 });
 
+// Keep the scroll position in the history entry, so Back returns to the same place in a list.
+history.scrollRestoration = 'manual';
+let scrollTimer = null;
+const saveScroll = () => { clearTimeout(scrollTimer); history.replaceState({ ...history.state, scrollY: window.scrollY }, ''); };
+window.addEventListener('scroll', () => { clearTimeout(scrollTimer); scrollTimer = setTimeout(saveScroll, 100); }, { passive: true });
+// A link can be followed before the timer fires. Once the entry has changed, a waiting save belongs to the old page.
+document.addEventListener('click', (e) => { if (e.target.closest('a[href^="#/"]')) saveScroll(); }, { capture: true });
+window.addEventListener('popstate', () => clearTimeout(scrollTimer));
+
 window.addEventListener('beforeunload', () => { persist('fde_drills', 'drills'); persist('fde_stories', 'stories'); });
 
 document.addEventListener('keydown', (e) => {
@@ -2037,8 +2083,19 @@ document.getElementById('themeToggle').addEventListener('click', () => {
   const next = effectiveTheme() === 'light' ? 'dark' : 'light';
   document.documentElement.dataset.theme = next;
   try { localStorage.setItem('fde_theme', next); } catch { /* ignore */ }
-  document.querySelector('meta[name="theme-color"]').setAttribute('content', next === 'light' ? '#F5F6F2' : '#0A0E14');
+  for (const meta of document.querySelectorAll('meta[name="theme-color"]')) meta.content = next === 'light' ? '#F5F6F2' : '#0A0E14';
   renderChrome(parseHash().path);
+});
+
+// In-page links such as the skip link: go to the target and keep the route, which lives in the hash.
+document.addEventListener('click', (e) => {
+  const link = e.target.closest('a[href^="#"]:not([href^="#/"])');
+  if (!link || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const target = document.getElementById(link.hash.slice(1));
+  if (!target) return;
+  e.preventDefault();
+  target.scrollIntoView({ block: 'start' });
+  target.focus({ preventScroll: true });
 });
 
 // Deep links set filters on arrival, not when an in-page control re-renders the view.

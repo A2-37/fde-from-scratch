@@ -9,6 +9,30 @@ test('theme toggle switches and remembers light mode', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 });
 
+// The browser uses the first theme-color tag whose media query matches. It should be the page background.
+const toolbarAndPage = (page) => page.evaluate(() => ({
+  toolbar: [...document.querySelectorAll('meta[name="theme-color"]')].find((m) => !m.media || matchMedia(m.media).matches)?.content,
+  page: getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()
+}));
+const LIGHT = { toolbar: '#F5F6F2', page: '#F5F6F2' };
+const DARK = { toolbar: '#0A0E14', page: '#0A0E14' };
+
+for (const [scheme, own, other] of [['light', LIGHT, DARK], ['dark', DARK, LIGHT]]) {
+  test.describe(`browser toolbar colour (${scheme} system)`, () => {
+    test.use({ colorScheme: scheme });
+    test('matches the page on a first visit, after the toggle and after a reload', async ({ page }) => {
+      await page.goto('#/');
+      expect(await toolbarAndPage(page)).toEqual(own);
+      await page.click('#themeToggle');
+      expect(await toolbarAndPage(page)).toEqual(other);
+      await page.reload();
+      expect(await toolbarAndPage(page)).toEqual(other);
+      await page.click('#themeToggle');
+      expect(await toolbarAndPage(page)).toEqual(own);
+    });
+  });
+}
+
 // Pages that cover every component type. Serious and critical axe violations fail the build.
 const A11Y_ROUTES = ['#/', '#/journey', '#/orientation/fde-vs-other-roles', '#/orientation/field-triage', '#/labs', '#/labs/diagnostic',
   '#/labs/simulator/sim_airgap_bank', '#/labs/questions', '#/labs/decomp/d1', '#/labs/stories', '#/library', '#/playbooks/palantir',

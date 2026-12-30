@@ -44,12 +44,23 @@ test('external links open safely in a new tab', async ({ page }) => {
   expect(bad).toEqual([]);
 });
 
-test('skip link moves focus to the main content', async ({ page }) => {
-  await page.goto('#/');
+test('skip link moves focus to the main content and keeps the page', async ({ page }) => {
+  await page.goto('#/labs/stories');
+  const heading = await page.locator('#app h1').first().textContent();
   await page.keyboard.press('Tab');
   await expect(page.locator('.skip-link')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.locator('#main')).toBeFocused();
+  await expect(page.locator('#app h1').first()).toHaveText(heading);
+  await expect(page).toHaveURL(/#\/labs\/stories$/);
+});
+
+test('the Library intro link goes to the field guides on the same page', async ({ page }) => {
+  await page.goto('#/library');
+  await page.getByRole('link', { name: 'field guides', exact: true }).click();
+  await expect(page.locator('#field-guides')).toBeFocused();
+  await expect(page.locator('#field-guides-title')).toBeInViewport();
+  await expect(page).toHaveURL(/#\/library$/);
 });
 
 test('ships a strict Content-Security-Policy with no inline script', async ({ page }) => {

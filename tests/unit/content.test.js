@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { orientationLessons } from '../../src/data/foundations.js';
 import { diagnosticQuestions, diagnosticPillars, calculateDiagnosticResult } from '../../src/data/diagnostic.js';
 import { experienceLevels } from '../../src/data/roadmaps.js';
 import { companyPlaybooks } from '../../src/data/companies.js';
@@ -34,6 +35,16 @@ test('the link preview image exists, has the stated size and is published', () =
   for (const workflow of ['pages.yml', 'pr-preview-build.yml']) {
     assert.match(read(`.github/workflows/${workflow}`), new RegExp(`cp -[rR] .*\\b${file.replace('.', '\\.')} `), workflow);
   }
+});
+
+test('track-switch guidance does not promise that milestones count toward another track', () => {
+  const main = readFileSync(new URL('../../src/main.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(main, /your checkmarks carry over|checkmarks kept/);
+  assert.match(main, /Each track has its own milestones/);
+  assert.equal((main.match(/Your progress on the other track is saved\./g) || []).length, 2);
+  const lessons = JSON.stringify(orientationLessons);
+  assert.doesNotMatch(lessons, /your checkmarks are kept/);
+  assert.match(lessons, /progress on that track is saved for when you come back/);
 });
 
 describe('diagnostic scoring', () => {

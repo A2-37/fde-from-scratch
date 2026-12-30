@@ -75,3 +75,43 @@ test.describe('keyboard focus survives a redraw', () => {
     }
   });
 });
+
+test.describe('radio groups', () => {
+  const tabStops = (page) => page.locator('[role="radio"][tabindex="0"]');
+
+  test('track choices are one tab stop, and arrow keys move between them', async ({ page }) => {
+    await page.goto('#/start');
+    const radios = page.locator('[role="radio"]');
+    const last = (await radios.count()) - 1;
+    await expect(tabStops(page)).toHaveCount(1);
+    await expect(page.locator('[role="radio"][aria-checked="true"]')).toHaveAttribute('tabindex', '0');
+
+    await radios.nth(0).focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(radios.nth(1)).toBeFocused();
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowUp');
+    await expect(radios.nth(last)).toBeFocused();
+    await expect(tabStops(page)).toHaveCount(1);
+
+    await page.keyboard.press('Enter');
+    await expect(radios.nth(last)).toBeFocused();
+    await expect(radios.nth(last)).toHaveAttribute('aria-checked', 'true');
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => document.activeElement.getAttribute('role'))).not.toBe('radio');
+  });
+
+  test('diagnostic uses up and down for options, left and right for questions', async ({ page }) => {
+    await page.goto('#/labs/diagnostic');
+    const question = await page.locator('#qText').textContent();
+    const radios = page.locator('[role="radio"]');
+    await expect(tabStops(page)).toHaveCount(1);
+    await radios.nth(0).focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(radios.nth(1)).toBeFocused();
+    await expect(page.locator('[role="radio"][aria-checked="true"]')).toHaveCount(0);
+    await expect(page.locator('#qText')).toHaveText(question);
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('#qText')).not.toHaveText(question);
+  });
+});
