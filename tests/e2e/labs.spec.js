@@ -285,3 +285,23 @@ test('question search covers answers and lists title or prompt matches first', a
   await expect(cards.first()).not.toContainText('Found in the answer');
   await expect(cards.nth(1)).toContainText('Found in the answer');
 });
+
+test('an open hint stays open when the drill page is redrawn', async ({ page }) => {
+  await page.goto('#/labs/decomp/d1');
+  const hints = page.locator('details.hint');
+  await hints.nth(1).locator('summary').click();
+  await page.locator('[data-action="drill-start"]').click();
+  await expect(hints.nth(1)).toHaveAttribute('open', '');
+  await expect(hints.nth(0)).not.toHaveAttribute('open');
+});
+
+test('open questions stay open when one is marked practiced', async ({ page }) => {
+  await page.goto('#/labs/questions');
+  const cards = page.locator('details.q-card');
+  await cards.nth(0).locator('summary').click();
+  await cards.nth(1).locator('summary').click();
+  await cards.nth(1).locator('[data-action="toggle-practiced"]').click();
+  await expect(cards.nth(0)).toHaveAttribute('open', '');
+  await expect(cards.nth(1)).toHaveAttribute('open', '');
+  await expect(cards.nth(2)).not.toHaveAttribute('open');
+});
