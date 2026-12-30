@@ -1679,7 +1679,8 @@ function viewDecomp([promptId]) {
                 </label>`).join('')}
             </div>
             <div class="btn-row mt-24">
-              <button class="btn btn-primary" type="button" data-action="drill-complete" data-id="${d.id}" data-key="drill-complete">${icon('check')} ${ds.done ? 'Completed — run it again later' : 'Mark drill complete'}</button>
+              <button class="btn ${ds.done ? 'btn-secondary' : 'btn-primary'}" type="button" data-action="drill-complete" data-id="${d.id}" data-key="drill-complete">${icon('check')} ${ds.done ? 'Completed' : 'Mark drill complete'}</button>
+              ${ds.done ? `<button class="btn btn-secondary" type="button" data-action="drill-rerun" data-id="${d.id}" data-key="drill-rerun">${icon('play')} Run again</button>` : ''}
               <button class="btn btn-secondary" type="button" data-action="drill-copy" data-id="${d.id}">${icon('copy')} Copy notes as Markdown</button>
               <button class="btn btn-ghost" type="button" data-action="drill-clear" data-id="${d.id}" data-key="drill-clear">${icon('reset')} Clear notes</button>
             </div>
@@ -1924,8 +1925,18 @@ const ACTIONS = {
   'drill-twist'(el) { state.revealTwist[el.dataset.id] = true; rerender(); },
   'drill-complete'(el) {
     const ds = drillState(el.dataset.id);
-    if (!ds.done) { ds.done = true; persist('fde_drills', 'drills'); award(XP.drill, 'Drill complete'); }
-    stopTicker(); rerender();
+    ds.done = !ds.done;
+    persist('fde_drills', 'drills');
+    if (ds.done) { award(XP.drill, 'Drill complete'); stopTicker(); }
+    rerender();
+  },
+  'drill-rerun'(el) {
+    if (!window.confirm('Run this drill again? This clears your notes, self-review and clock. The drill stays completed.')) return;
+    stopTickerOnly();
+    state.drillTimer = null;
+    state.drills[el.dataset.id] = { notes: {}, rubric: {}, done: true };
+    persist('fde_drills', 'drills');
+    delete state.revealTwist[el.dataset.id]; rerender();
   },
   'drill-copy'(el) { copyMarkdown(drillMarkdown(el.dataset.id), `decomp-${el.dataset.id}.md`); },
   'drill-clear'(el) {
