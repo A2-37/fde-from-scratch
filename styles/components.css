@@ -478,6 +478,13 @@
 .q-prompt { padding: 16px; border-radius: var(--radius); background: var(--surface-2); font-size: 15.5px; line-height: 1.65; }
 .q-section { margin-top: 18px; }
 .q-section h4 { font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
+.worked-answer summary { cursor: pointer; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 600; list-style: none; }
+.worked-answer summary::-webkit-details-marker { display: none; }
+.outline { display: grid; gap: 4px; font-size: 15px; line-height: 1.65; }
+.outline dt { font-weight: 600; margin-top: 12px; }
+.outline dd { margin: 0; }
+.outline ul { margin: 0; padding-left: 20px; }
+.outline + .muted { margin-top: 16px; font-size: 14px; }
 .q-answer { display: flex; flex-direction: column; gap: 10px; }
 .q-answer p { font-size: 15px; line-height: 1.65; }
 .q-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
