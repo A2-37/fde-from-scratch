@@ -7,9 +7,9 @@ import { questionBank } from './data/questionBank.js';
 import { orientationLessons } from './data/foundations.js';
 import { resources, resourceTopics } from './data/resources.js';
 import { fieldGuides, GUIDES_BASE } from './data/guides.js';
-import { portfolioProjects, decompPhases, decompRubric, decompPrompts, storyPrompts, starFields } from './data/labs.js';
+import { portfolioProjects, decompPhases, decompRubric, decompPrompts, outlineParts, storyPrompts, starFields } from './data/labs.js';
 import { esc, pad, pct, cleanTitle, todayKey, searchMatcher, XP, rankFor, totalXP as totalXPFor, SIM_START, gradeFor, simScore, applyImpact, fmtClock, phaseAt as phaseAtFor } from './lib/core.js';
-import { practiceFor, topicsFor, learnFor as learnForProgress, projectFor as projectForProgress, projectDone as projectDoneFor, topicById, resById } from './lib/journey.js';
+import { qHref, practiceFor, topicsFor, learnFor as learnForProgress, projectFor as projectForProgress, projectDone as projectDoneFor, topicById, resById } from './lib/journey.js';
 import { LESSON_DIAGRAMS, renderDeploymentPipelineSvg, renderJourneyTransitSvg, renderSimulatorArchitectureSvg, renderCaseArchitectureSvg, renderPlaybookPipelineSvg } from './lib/diagrams.js';
 
 /* ==========================================================================
@@ -1268,6 +1268,11 @@ function viewQuestions(_, params, fromNavigation) {
     state.qCat = cats.includes(c) ? c : 'All';
     state.qSearch = '';
   }
+  // A link to one question, such as from a drill, shows only that card and opens it.
+  const linked = fromNavigation && questionBank.find((q) => q.id === params.get('q'));
+  if (linked) {
+    state.qSearch = linked.title;
+  }
   const list = filteredQuestions();
 
   return {
@@ -1285,6 +1290,7 @@ function viewQuestions(_, params, fromNavigation) {
       <div id="qList" class="q-list">${questionListHtml(list)}</div>
     </div>`,
     after() {
+      if (linked) app.querySelector(`details[data-qid="${linked.id}"]`)?.setAttribute('open', '');
       document.getElementById('qSearch')?.addEventListener('input', (e) => {
         state.qSearch = e.target.value;
         updateQuestionResults();
@@ -1684,6 +1690,7 @@ function viewDecomp([promptId]) {
               <button class="btn btn-ghost" type="button" data-action="drill-clear" data-id="${d.id}" data-key="drill-clear">${icon('reset')} Clear notes</button>
             </div>
           </section>
+          ${ds.done ? workedAnswerHtml(d) : ''}
         </div>
         <aside class="drill-side">
           <div class="panel">
@@ -1705,6 +1712,24 @@ function viewDecomp([promptId]) {
     </div>`,
     after() { paintClock(); if (running) startTicker(); }
   };
+}
+
+// Shown only after the drill is marked complete, and closed at first, so nobody reads it by accident.
+function workedAnswerHtml(d) {
+  let body;
+  if (d.outline) {
+    body = `<dl class="outline">${outlineParts.map((part) => {
+      const value = d.outline[part.id];
+      return `<dt>${esc(part.label)}</dt><dd>${Array.isArray(value) ? `<ul>${value.map((v) => `<li>${esc(v)}</li>`).join('')}</ul>` : esc(value)}</dd>`;
+    }).join('')}</dl><p class="muted">This is one good answer, not the only one. Look for what you left out.</p>`;
+  } else if (d.reference.question) {
+    const q = questionBank.find((x) => x.id === d.reference.question);
+    body = `<p>The question bank has a model answer for this prompt.</p><a class="btn btn-secondary btn-sm mt-16" href="${esc(`${qHref(q.category)}&q=${q.id}`)}">${icon('help', 'icon-sm')} ${esc(q.title)}</a>`;
+  } else {
+    const c = caseStudies.find((x) => x.id === d.reference.caseStudy);
+    body = `<p>This case works through a similar problem. The numbers and some rules differ from your prompt.</p><a class="btn btn-secondary btn-sm mt-16" href="#/labs/cases/${c.id}">${icon('layers', 'icon-sm')} ${esc(c.title)}</a>`;
+  }
+  return `<details class="panel worked-answer" data-details="answer-${d.id}"><summary>${icon('eye', 'icon-sm')} Compare with a worked answer</summary><div class="mt-8">${body}</div></details>`;
 }
 
 function drillMarkdown(id) {
