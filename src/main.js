@@ -344,6 +344,7 @@ function render({ fromNavigation = false } = {}) {
     // the focused control is gone or disabled: continue from the new step's heading, not the top of the page
     if (hadFocus && !app.contains(document.activeElement)) app.querySelector('[data-step]')?.focus({ preventScroll: true });
   }
+  syncRadioGroups();
   if (routeChanged) revealOnScroll(); // after the scroll reset, so on-screen checks are accurate
   lastPath = path;
 }
@@ -372,6 +373,15 @@ function diagramHtml(name, value) {
 function playbookRound(co) {
   const [id, round] = (state.diagrams.playbook || '').split(':');
   return id === co.id ? Number(round) || 0 : 0;
+}
+
+// A radio group is one tab stop: the focused option, else the checked one, else the first.
+function syncRadioGroups() {
+  for (const group of app.querySelectorAll('[role="radiogroup"]')) {
+    const radios = [...group.querySelectorAll('[role="radio"]')];
+    const stop = radios.find((r) => r === document.activeElement) || radios.find((r) => r.getAttribute('aria-checked') === 'true') || radios[0];
+    radios.forEach((r) => { r.tabIndex = r === stop ? 0 : -1; });
+  }
 }
 
 // Fade sections in as they scroll into view. Runs only on route changes (in-place re-renders never
@@ -1018,7 +1028,7 @@ function viewDiagnostic() {
             ? `<button class="btn btn-primary" type="button" data-action="quiz-finish" data-key="quiz-finish">See my results ${icon('arrowRight')}</button>`
             : `<button class="btn btn-secondary" type="button" data-action="quiz-next" data-key="quiz-next" ${i === total - 1 ? 'disabled' : ''}>Skip for now ${icon('arrowRight')}</button>`}
         </div>
-        <p class="kbd-hint">Press <span class="kbd">1</span>–<span class="kbd">${q.options.length}</span> to answer · <span class="kbd">←</span> <span class="kbd">→</span> to move</p>
+        <p class="kbd-hint">Press <span class="kbd">1</span>–<span class="kbd">${q.options.length}</span> to answer · <span class="kbd">↑</span> <span class="kbd">↓</span> between options · <span class="kbd">←</span> <span class="kbd">→</span> between questions</p>
       </div>
     </div>`
   };
@@ -1941,6 +1951,21 @@ app.addEventListener('click', (e) => {
   const el = e.target.closest('[data-action]');
   if (!el) return;
   ACTIONS[el.dataset.action]?.(el, e);
+});
+
+// Arrow keys move between the options of a radio group. Enter or Space chooses one, because choosing
+// an answer in the diagnostic moves on. There, left and right already change the question.
+app.addEventListener('keydown', (e) => {
+  const radio = e.target.closest('[role="radio"]');
+  if (!radio || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+  const sideways = parseHash().path !== '/labs/diagnostic';
+  const step = e.key === 'ArrowDown' || (sideways && e.key === 'ArrowRight') ? 1
+    : e.key === 'ArrowUp' || (sideways && e.key === 'ArrowLeft') ? -1 : 0;
+  if (!step) return;
+  e.preventDefault();
+  const radios = [...radio.closest('[role="radiogroup"]').querySelectorAll('[role="radio"]')];
+  radios[(radios.indexOf(radio) + step + radios.length) % radios.length].focus();
+  syncRadioGroups();
 });
 
 app.addEventListener('change', (e) => {
