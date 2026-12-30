@@ -93,6 +93,30 @@ test.describe('question bank', () => {
     expect(new Set(cats)).toEqual(new Set(['Enterprise AI & LLMs']));
   });
 
+  test('the level filter combines with the category, and a deep link clears it', async ({ page }) => {
+    await page.goto('#/labs/questions');
+    const all = await page.locator('.q-card').count();
+    const levels = page.getByRole('group', { name: 'Filter by level' });
+    const chips = async () => new Set(await page.locator('.q-card .chip-mono:nth-child(3)').allTextContents());
+    const entry = levels.getByRole('button', { name: 'Entry / Mid' });
+    await entry.click();
+    await expect(entry).toHaveAttribute('aria-pressed', 'true');
+    await expect(entry).toBeFocused();
+    expect(await chips()).toEqual(new Set(['All Levels', 'Entry / Mid']));
+    const count = await page.locator('.q-card').count();
+    expect(count).toBeLessThan(all);
+    await expect(page.locator('#qStatus')).toHaveText(`${count} questions`);
+
+    await page.getByRole('button', { name: 'Linux & Systems Diagnostics' }).click();
+    expect(await chips()).toEqual(new Set(['Entry / Mid']));
+    await levels.getByRole('button', { name: 'Mid / Senior' }).click();
+    expect(await chips()).toEqual(new Set(['Mid / Senior']));
+
+    await page.goto(`#/labs/questions?c=${encodeURIComponent('Live Coding / Algo Patterns')}`);
+    await expect(levels.getByRole('button', { name: 'Any level' })).toHaveAttribute('aria-pressed', 'true');
+    expect(await chips()).toEqual(new Set(['All Levels', 'Entry / Mid']));
+  });
+
   test('unknown category deep link falls back to All', async ({ page }) => {
     await page.goto('#/labs/questions?c=Nope');
     await expect(page.getByRole('button', { name: 'All', exact: true })).toHaveAttribute('aria-pressed', 'true');
