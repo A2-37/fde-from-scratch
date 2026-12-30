@@ -126,6 +126,12 @@ describe('content guardrails', () => {
     assert.doesNotMatch(JSON.stringify(companyPlaybooks), /\$\s?\d{2,3}(,\d{3}|k)/i);
   });
 
+  test('the right answer of a knowledge check is not the longest one in most checks', () => {
+    const checks = orientationLessons.flatMap((l) => l.blocks.filter((b) => b.type === 'check'));
+    const obvious = checks.filter((c) => c.options.every((o) => o.length <= c.options[c.answer].length));
+    assert.ok(obvious.length < checks.length / 2, obvious.map((c) => c.id).join(', '));
+  });
+
   test('no links to the removed third-party course site', () => {
     assert.doesNotMatch(allText, /aiengineeringfromscratch\.com/);
   });
