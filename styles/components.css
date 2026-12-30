@@ -480,6 +480,13 @@
 .q-prompt { padding: 16px; border-radius: var(--radius); background: var(--surface-2); font-size: 15.5px; line-height: 1.65; }
 .q-section { margin-top: 18px; }
 .q-section h4 { font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
+.worked-answer summary { cursor: pointer; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 600; list-style: none; }
+.worked-answer summary::-webkit-details-marker { display: none; }
+.outline { display: grid; gap: 4px; font-size: 15px; line-height: 1.65; }
+.outline dt { font-weight: 600; margin-top: 12px; }
+.outline dd { margin: 0; }
+.outline ul { margin: 0; padding-left: 20px; }
+.outline + .muted { margin-top: 16px; font-size: 14px; }
 .q-answer { display: flex; flex-direction: column; gap: 10px; }
 .q-answer p { font-size: 15px; line-height: 1.65; }
 .q-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
@@ -521,6 +528,9 @@
 .toast { display: inline-flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 999px; background: #0E1512; color: #F2F5F3; border: 1px solid #2E3D54; font-size: 14px; font-weight: 500; box-shadow: var(--shadow-lg); animation: toast 2.6s var(--ease-out) both; white-space: nowrap; }
 .toast .xp { font-family: var(--font-mono); font-weight: 700; color: #5BE8AA; }
 @keyframes toast { 0% { opacity: 0; transform: translateY(12px); } 10%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-6px); } }
+
+/* Stays below the header while the browser refuses to save. Empty, and without a size, otherwise. */
+.save-notice:not(:empty) { position: sticky; top: var(--header-h); z-index: 49; padding: 10px 20px; background: var(--surface); border-bottom: 2px solid var(--amber); color: var(--text); font-size: 14px; font-weight: 500; text-align: center; }
 
 /* ---------- Utilities ---------- */
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
@@ -606,6 +616,13 @@ textarea.notes:focus { outline: none; border-color: var(--accent); box-shadow: 0
 .dg-canvas { margin-top: 16px; display: flex; justify-content: center; }
 .interactive-svg { width: 100%; height: auto; display: block; overflow: visible; }
 .dg-square { max-width: 400px; }
+
+/* On phones a drawing keeps its full size, so its text stays readable, and scrolls sideways like the route map. */
+@media screen and (max-width: 640px) {
+  .dg-canvas { justify-content: flex-start; overflow: auto hidden; }
+  .dg-canvas .interactive-svg { flex: none; min-width: var(--dg-w); }
+}
+.dg-canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-sm); }
 .dg-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: center; margin-top: 8px; }
 @media (max-width: 860px) { .dg-split { grid-template-columns: 1fr; } }
 .article .dg-split { grid-template-columns: 1fr; } /* the reading column is too narrow for side-by-side */

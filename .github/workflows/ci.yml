@@ -68,6 +68,9 @@ jobs:
       - name: Unit tests with coverage thresholds
         run: npm run test:coverage
 
+      - name: Check the project starters against their answer keys
+        run: python3 -m unittest discover -s starter
+
   e2e:
     name: End-to-end tests
     runs-on: ubuntu-latest
