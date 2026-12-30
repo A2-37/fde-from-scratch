@@ -520,6 +520,9 @@
 .toast .xp { font-family: var(--font-mono); font-weight: 700; color: #5BE8AA; }
 @keyframes toast { 0% { opacity: 0; transform: translateY(12px); } 10%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-6px); } }
 
+/* Stays below the header while the browser refuses to save. Empty, and without a size, otherwise. */
+.save-notice:not(:empty) { position: sticky; top: var(--header-h); z-index: 49; padding: 10px 20px; background: var(--surface); border-bottom: 2px solid var(--amber); color: var(--text); font-size: 14px; font-weight: 500; text-align: center; }
+
 /* ---------- Utilities ---------- */
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 @media (max-width: 860px) { .grid-2 { grid-template-columns: 1fr; } }

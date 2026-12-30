@@ -49,6 +49,21 @@ const MORE_GUIDES = [
 /* ==========================================================================
    1. STORAGE + STATE
    ========================================================================== */
+const unsaved = new Map(); // key -> value of saves that failed
+
+function save(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    unsaved.delete(key);
+  } catch { unsaved.set(key, value); } // storage blocked or full
+}
+
+function showSaveNotice() {
+  const el = document.getElementById('saveNotice');
+  const text = unsaved.size ? 'Your browser is not saving progress. Copy your notes before you close this tab.' : '';
+  if (el && el.textContent !== text) el.textContent = text; // screen readers announce each change
+}
+
 const store = {
   get(key, fallback) {
     try {
@@ -58,7 +73,10 @@ const store = {
     } catch { return fallback; }
   },
   set(key, value) {
-    try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage unavailable */ }
+    save(key, value);
+    // Saving works: also try what failed before, because some values are only saved once.
+    if (!unsaved.has(key)) for (const [k, v] of [...unsaved]) save(k, v);
+    showSaveNotice();
   }
 };
 
