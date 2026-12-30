@@ -13,3 +13,7 @@ playwright-report/
 blob-report/
 coverage/
 _site/
+
+# Files the starters make
+starter/*/data/
+__pycache__/

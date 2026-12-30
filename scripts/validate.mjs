@@ -107,6 +107,7 @@ for (const p of portfolioProjects) {
   if (!pillarIds.has(p.pillar)) fail(`project ${p.id}: unknown pillar "${p.pillar}"`);
   if (!topicIds.has(p.topic)) fail(`project ${p.id}: unknown topic "${p.topic}"`);
   if (!LEVELS.has(p.level)) fail(`project ${p.id}: level must be Start, Core or Deep`);
+  if (p.starter && !existsSync(join(root, p.starter, 'README.md'))) fail(`project ${p.id}: ${p.starter}/README.md does not exist`);
   unique(`project ${p.id} criteria`, p.criteria.map((c) => c.id));
   p.resources.forEach((id) => { if (!resIds.has(id)) fail(`project ${p.id}: unknown resource "${id}"`); });
 }

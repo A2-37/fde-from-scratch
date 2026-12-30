@@ -20,7 +20,8 @@ export const portfolioProjects = [
     ],
     stretch: ['Add a shareable URL for any filtered view.', 'Time yourself — repeat until you can do it in under 4 hours.'],
     proof: 'Repo + a 2-minute screen recording of the demo.',
-    resources: ['r-fastapi', 'r-docker', 'r-missing']
+    resources: ['r-fastapi', 'r-docker', 'r-missing'],
+    starter: 'starter/p-explorer'
   },
   {
     id: 'p-ingest',
@@ -38,7 +39,8 @@ export const portfolioProjects = [
     ],
     stretch: ['Add a fourth source mid-project without changing existing code paths.', 'Explain the indexing choice with an EXPLAIN plan.'],
     proof: 'Repo + the generated quality report + a one-page design note.',
-    resources: ['r-polars', 'r-luke', 'r-pgexplain', 'r-fde-book']
+    resources: ['r-polars', 'r-luke', 'r-pgexplain', 'r-fde-book'],
+    starter: 'starter/p-ingest'
   },
   {
     id: 'p-sso',
