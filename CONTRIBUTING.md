@@ -137,7 +137,7 @@ See the existing entries in `labs.js`. A project needs a realistic customer **br
 
 ### Add a simulation
 
-Each stage has 2–3 options. `impact` uses only `trust`, `integrity` and `velocity` (positive or negative). Write `feedback` that teaches *why* a choice is good or bad, not just whether it is.
+Each stage has 2–3 options. `impact` uses only `trust`, `integrity` and `velocity` (positive or negative). Write `feedback` that teaches *why* a choice is good or bad, not just whether it is. Keep the options about equally long, so the length does not give the best one away.
 
 ## Quality bar
 
