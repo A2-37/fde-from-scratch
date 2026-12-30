@@ -4,12 +4,13 @@ import { companyPlaybooks } from './data/companies.js';
 import { simulations } from './data/simulations.js';
 import { caseStudies } from './data/caseStudies.js';
 import { questionBank } from './data/questionBank.js';
+import { QUESTION_LEVELS, levelMatches } from './lib/questions.js';
 import { orientationLessons } from './data/foundations.js';
 import { resources, resourceTopics } from './data/resources.js';
 import { fieldGuides, GUIDES_BASE } from './data/guides.js';
-import { portfolioProjects, decompPhases, decompRubric, decompPrompts, storyPrompts, starFields } from './data/labs.js';
+import { portfolioProjects, decompPhases, decompRubric, decompPrompts, outlineParts, storyPrompts, starFields } from './data/labs.js';
 import { esc, pad, pct, cleanTitle, todayKey, searchMatcher, XP, rankFor, totalXP as totalXPFor, SIM_START, gradeFor, simScore, applyImpact, fmtClock, phaseAt as phaseAtFor } from './lib/core.js';
-import { practiceFor, topicsFor, learnFor as learnForProgress, projectFor as projectForProgress, projectDone as projectDoneFor, topicById, resById } from './lib/journey.js';
+import { qHref, practiceFor, topicsFor, learnFor as learnForProgress, projectFor as projectForProgress, projectDone as projectDoneFor, topicById, resById } from './lib/journey.js';
 import { LESSON_DIAGRAMS, renderDeploymentPipelineSvg, renderJourneyTransitSvg, renderSimulatorArchitectureSvg, renderCaseArchitectureSvg, renderPlaybookPipelineSvg } from './lib/diagrams.js';
 
 /* ==========================================================================
@@ -49,6 +50,21 @@ const MORE_GUIDES = [
 /* ==========================================================================
    1. STORAGE + STATE
    ========================================================================== */
+const unsaved = new Map(); // key -> value of saves that failed
+
+function save(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    unsaved.delete(key);
+  } catch { unsaved.set(key, value); } // storage blocked or full
+}
+
+function showSaveNotice() {
+  const el = document.getElementById('saveNotice');
+  const text = unsaved.size ? 'Your browser is not saving progress. Copy your notes before you close this tab.' : '';
+  if (el && el.textContent !== text) el.textContent = text; // screen readers announce each change
+}
+
 const store = {
   get(key, fallback) {
     try {
@@ -58,7 +74,10 @@ const store = {
     } catch { return fallback; }
   },
   set(key, value) {
-    try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage unavailable */ }
+    save(key, value);
+    // Saving works: also try what failed before, because some values are only saved once.
+    if (!unsaved.has(key)) for (const [k, v] of [...unsaved]) save(k, v);
+    showSaveNotice();
   }
 };
 
@@ -94,6 +113,7 @@ const state = {
   sim: null,
   qSearch: '',
   qCat: 'All',
+  qLevel: 'all',
   diagrams: {}                               // { diagramName: selected value }
 };
 
@@ -327,6 +347,7 @@ function render({ fromNavigation = false } = {}) {
   const scrollY = window.scrollY;
   const routeChanged = path !== lastPath;
   const reopen = routeChanged ? () => {} : keepOpen(app);
+  const placeDiagrams = keepDiagramScroll();
 
   if (routeChanged) stopTicker();
   if (view !== viewStart) state.onboard = null;
@@ -336,6 +357,7 @@ function render({ fromNavigation = false } = {}) {
   renderChrome(path);
   after?.();
   reopen();
+  placeDiagrams({ showActive: routeChanged });
 
   if (routeChanged) {
     window.scrollTo({ top: history.state?.scrollY ?? 0, behavior: 'instant' }); // a new link has no saved position
@@ -362,13 +384,40 @@ function keepOpen(root) {
   });
 }
 
+// On phones, wide diagrams scroll sideways. Remember how far before a redraw, and call the returned
+// function afterwards. With `showActive`, a selected part that is out of sight scrolls into view.
+function keepDiagramScroll() {
+  const key = (canvas) => canvas.closest('.dg')?.id;
+  const left = new Map([...app.querySelectorAll('.dg-canvas')].map((c) => [key(c), c.scrollLeft]));
+  return ({ showActive }) => {
+    markScrollableDiagrams();
+    for (const canvas of app.querySelectorAll('.dg-canvas[tabindex]')) {
+      canvas.scrollLeft = left.get(key(canvas)) ?? 0;
+      const part = showActive && canvas.querySelector('.is-active')?.getBoundingClientRect();
+      const box = canvas.getBoundingClientRect();
+      if (part && (part.left < box.left || part.right > box.right)) canvas.scrollLeft += (part.left + part.right - box.left - box.right) / 2;
+    }
+  };
+}
+
+// A diagram that scrolls needs a tab stop and a name, so the keyboard can scroll it. One that fits doesn't.
+function markScrollableDiagrams() {
+  for (const canvas of app.querySelectorAll('.dg-canvas')) {
+    const attrs = { tabindex: '0', role: 'region', 'aria-label': `${canvas.closest('.dg')?.querySelector('.dg-title')?.textContent || 'Diagram'} (scrolls sideways)` };
+    const scrolls = canvas.scrollWidth > canvas.clientWidth;
+    for (const [name, value] of Object.entries(attrs)) scrolls ? canvas.setAttribute(name, value) : canvas.removeAttribute(name);
+  }
+}
+
 // Replace one component in place instead of re-rendering the whole view, so a click on a diagram
 // or knowledge check doesn't replay animations elsewhere on the page.
 function swap(id, html) {
   const old = document.getElementById(id);
   if (!old) { rerender(); return; }
   const focusKey = document.activeElement?.dataset?.key;
+  const placeDiagrams = keepDiagramScroll();
   old.outerHTML = html;
+  placeDiagrams({ showActive: old.matches('.dg') });
   if (focusKey) app.querySelector(`[data-key="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });
 }
 
@@ -1266,7 +1315,13 @@ function viewQuestions(_, params, fromNavigation) {
   const c = params.get('c');
   if (fromNavigation && c !== null) {
     state.qCat = cats.includes(c) ? c : 'All';
+    state.qLevel = 'all';
     state.qSearch = '';
+  }
+  // A link to one question, such as from a drill, shows only that card and opens it.
+  const linked = fromNavigation && questionBank.find((q) => q.id === params.get('q'));
+  if (linked) {
+    state.qSearch = linked.title;
   }
   const list = filteredQuestions();
 
@@ -1280,11 +1335,15 @@ function viewQuestions(_, params, fromNavigation) {
         <div class="filters" role="group" aria-label="Filter by category">
           ${cats.map((cat, i) => `<button class="filter" type="button" data-action="q-cat" data-cat="${esc(cat)}" aria-pressed="${state.qCat === cat}" data-key="cat-${i}">${esc(cat)}</button>`).join('')}
         </div>
+        <div class="filters" role="group" aria-label="Filter by level">
+          ${['all', ...QUESTION_LEVELS].map((l, i) => `<button class="filter" type="button" data-action="q-level" data-level="${esc(l)}" aria-pressed="${state.qLevel === l}" data-key="ql-${i}">${l === 'all' ? 'Any level' : esc(l)}</button>`).join('')}
+        </div>
         <p class="muted" id="qStatus" role="status">${esc(resultStatus(list.length, 'question'))}</p>
       </div>
       <div id="qList" class="q-list">${questionListHtml(list)}</div>
     </div>`,
     after() {
+      if (linked) app.querySelector(`details[data-qid="${linked.id}"]`)?.setAttribute('open', '');
       document.getElementById('qSearch')?.addEventListener('input', (e) => {
         state.qSearch = e.target.value;
         updateQuestionResults();
@@ -1298,6 +1357,7 @@ function filteredQuestions() {
   return questionBank
     .filter((q) =>
       (state.qCat === 'All' || q.category === state.qCat) &&
+      levelMatches(q.level, state.qLevel) &&
       matches(`${q.title} ${q.prompt} ${q.company} ${q.category} ${q.modelAnswer || ''} ${q.redFlags || ''} ${q.followUp || ''}`))
     .sort((a, b) => {
       const aMatch = matches(`${a.title} ${a.prompt}`);
@@ -1316,7 +1376,7 @@ const codeBlock = (text) => `<pre class="q-code" tabindex="0"><code>${esc(text)}
 
 function questionListHtml(list = filteredQuestions()) {
   const matches = searchMatcher(state.qSearch);
-  if (!list.length) return `<div class="empty card">${icon('search', 'icon-lg')}<p class="mt-8">No questions match. Try a broader term or the All filter.</p></div>`;
+  if (!list.length) return `<div class="empty card">${icon('search', 'icon-lg')}<p class="mt-8">No questions match. Try a broader term, another category or any level.</p></div>`;
 
   return list.map((q) => `
     <details class="card q-card" data-qid="${q.id}" data-details="q-${q.id}">
@@ -1543,6 +1603,7 @@ function viewProjects([projectId]) {
         <div class="stack" style="--stack:20px">
           <div class="callout amber"><div class="callout-title">The customer brief</div><p>${esc(p.brief)}</p></div>
           <section class="panel"><div class="panel-title">What you'll build</div><p>${esc(p.build)}</p><div class="chip-row mt-16">${p.stack.map((x) => `<span class="chip chip-mono">${esc(x)}</span>`).join('')}</div></section>
+          ${p.starter ? `<section class="panel"><div class="panel-title">Sample data</div><p>A small script makes the customer's files, faults included, and an answer key to check your result. It needs only Python.</p><a class="btn btn-secondary btn-sm mt-16" href="${REPO}/tree/main/${p.starter}" target="_blank" rel="noopener">Get the starter ${icon('external', 'icon-sm')}<span class="sr-only">(opens in a new tab)</span></a></section>` : ''}
           <section class="panel"><div class="panel-title">Acceptance criteria</div>
             <div class="task-list">
               ${p.criteria.map((c) => `
@@ -1683,11 +1744,13 @@ function viewDecomp([promptId]) {
                 </label>`).join('')}
             </div>
             <div class="btn-row mt-24">
-              <button class="btn btn-primary" type="button" data-action="drill-complete" data-id="${d.id}" data-key="drill-complete">${icon('check')} ${ds.done ? 'Completed — run it again later' : 'Mark drill complete'}</button>
+              <button class="btn ${ds.done ? 'btn-secondary' : 'btn-primary'}" type="button" data-action="drill-complete" data-id="${d.id}" data-key="drill-complete">${icon('check')} ${ds.done ? 'Completed' : 'Mark drill complete'}</button>
+              ${ds.done ? `<button class="btn btn-secondary" type="button" data-action="drill-rerun" data-id="${d.id}" data-key="drill-rerun">${icon('play')} Run again</button>` : ''}
               <button class="btn btn-secondary" type="button" data-action="drill-copy" data-id="${d.id}">${icon('copy')} Copy notes as Markdown</button>
               <button class="btn btn-ghost" type="button" data-action="drill-clear" data-id="${d.id}" data-key="drill-clear">${icon('reset')} Clear notes</button>
             </div>
           </section>
+          ${ds.done ? workedAnswerHtml(d) : ''}
         </div>
         <aside class="drill-side">
           <div class="panel">
@@ -1709,6 +1772,24 @@ function viewDecomp([promptId]) {
     </div>`,
     after() { paintClock(); if (running) startTicker(); }
   };
+}
+
+// Shown only after the drill is marked complete, and closed at first, so nobody reads it by accident.
+function workedAnswerHtml(d) {
+  let body;
+  if (d.outline) {
+    body = `<dl class="outline">${outlineParts.map((part) => {
+      const value = d.outline[part.id];
+      return `<dt>${esc(part.label)}</dt><dd>${Array.isArray(value) ? `<ul>${value.map((v) => `<li>${esc(v)}</li>`).join('')}</ul>` : esc(value)}</dd>`;
+    }).join('')}</dl><p class="muted">This is one good answer, not the only one. Look for what you left out.</p>`;
+  } else if (d.reference.question) {
+    const q = questionBank.find((x) => x.id === d.reference.question);
+    body = `<p>The question bank has a model answer for this prompt.</p><a class="btn btn-secondary btn-sm mt-16" href="${esc(`${qHref(q.category)}&q=${q.id}`)}">${icon('help', 'icon-sm')} ${esc(q.title)}</a>`;
+  } else {
+    const c = caseStudies.find((x) => x.id === d.reference.caseStudy);
+    body = `<p>This case works through a similar problem. The numbers and some rules differ from your prompt.</p><a class="btn btn-secondary btn-sm mt-16" href="#/labs/cases/${c.id}">${icon('layers', 'icon-sm')} ${esc(c.title)}</a>`;
+  }
+  return `<details class="panel worked-answer" data-details="answer-${d.id}"><summary>${icon('eye', 'icon-sm')} Compare with a worked answer</summary><div class="mt-8">${body}</div></details>`;
 }
 
 function drillMarkdown(id) {
@@ -1883,6 +1964,12 @@ const ACTIONS = {
       button.setAttribute('aria-pressed', String(button.dataset.cat === state.qCat)));
     updateQuestionResults();
   },
+  'q-level'(el) {
+    state.qLevel = el.dataset.level;
+    app.querySelectorAll('[data-action="q-level"]').forEach((button) =>
+      button.setAttribute('aria-pressed', String(button.dataset.level === state.qLevel)));
+    updateQuestionResults();
+  },
   'lib-topic'(el) {
     state.libTopic = el.dataset.topic;
     history.replaceState(null, '', '#/library');
@@ -1928,8 +2015,18 @@ const ACTIONS = {
   'drill-twist'(el) { state.revealTwist[el.dataset.id] = true; rerender(); },
   'drill-complete'(el) {
     const ds = drillState(el.dataset.id);
-    if (!ds.done) { ds.done = true; persist('fde_drills', 'drills'); award(XP.drill, 'Drill complete'); }
-    stopTicker(); rerender();
+    ds.done = !ds.done;
+    persist('fde_drills', 'drills');
+    if (ds.done) { award(XP.drill, 'Drill complete'); stopTicker(); }
+    rerender();
+  },
+  'drill-rerun'(el) {
+    if (!window.confirm('Run this drill again? This clears your notes, self-review and clock. The drill stays completed.')) return;
+    stopTickerOnly();
+    state.drillTimer = null;
+    state.drills[el.dataset.id] = { notes: {}, rubric: {}, done: true };
+    persist('fde_drills', 'drills');
+    delete state.revealTwist[el.dataset.id]; rerender();
   },
   'drill-copy'(el) { copyMarkdown(drillMarkdown(el.dataset.id), `decomp-${el.dataset.id}.md`); },
   'drill-clear'(el) {
@@ -2105,5 +2202,6 @@ document.addEventListener('click', (e) => {
 // Deep links set filters on arrival, not when an in-page control re-renders the view.
 const renderRoute = () => render({ fromNavigation: true });
 window.addEventListener('hashchange', renderRoute);
+window.addEventListener('resize', markScrollableDiagrams);
 renderStaticChrome();
 renderRoute();
