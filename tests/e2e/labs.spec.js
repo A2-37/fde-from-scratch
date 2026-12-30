@@ -277,6 +277,75 @@ test('story bank marks a complete STAR story and saves it', async ({ page }) => 
   await expect(page.locator('textarea[data-story="s1:action"]')).toHaveValue(/Example action/);
 });
 
+test.describe('when the browser cannot save', () => {
+  const notice = (page) => page.locator('#saveNotice');
+  const fillStory = async (page) => {
+    for (const f of ['situation', 'task', 'action', 'result']) {
+      await page.fill(`textarea[data-story="s1:${f}"]`, `Example ${f} text that is long enough to count.`);
+    }
+  };
+
+  test('a failed save shows one notice that stays until everything is saved', async ({ page }) => {
+    await page.addInitScript(() => {
+      const real = Storage.prototype.setItem;
+      window.full = ['fde_stories', 'fde_stories_awarded'];
+      Storage.prototype.setItem = function (key, value) {
+        if (window.full.includes(key)) throw new DOMException('full', 'QuotaExceededError');
+        return real.call(this, key, value);
+      };
+      window.noticeChanges = 0;
+      document.addEventListener('DOMContentLoaded', () => new MutationObserver(() => { window.noticeChanges += 1; })
+        .observe(document.getElementById('saveNotice'), { childList: true, characterData: true, subtree: true }));
+    });
+    await page.goto('#/labs/stories');
+    await expect(notice(page)).toBeEmpty();
+    await fillStory(page);
+    await expect(notice(page)).toHaveText('Your browser is not saving progress. Copy your notes before you close this tab.');
+    await expect(notice(page)).toHaveRole('status');
+
+    // Other saves work, but the story is still not saved. The notice stays on other pages too.
+    await page.locator('.tabbar a, .nav-link').filter({ hasText: 'Library', visible: true }).first().click();
+    await page.locator('[data-action="toggle-resource"]').first().click();
+    await expect(notice(page)).toContainText('not saving');
+    await expect(notice(page)).toBeInViewport();
+    expect(await page.evaluate(() => window.noticeChanges), 'announced once').toBe(1);
+
+    await page.evaluate(() => { window.full = []; });
+    await page.goto('#/labs/stories');
+    await page.fill('textarea[data-story="s2:task"]', 'Saved again.');
+    await expect(notice(page)).toBeEmpty();
+    // What failed before is saved as well.
+    expect(await page.evaluate(() => localStorage.getItem('fde_stories'))).toMatch(/Example result.*Saved again\./);
+    expect(await page.evaluate(() => localStorage.getItem('fde_stories_awarded'))).toBe('{"s1":true}');
+  });
+
+  test('the guide works when storage is blocked, and the notice goes when a later save works', async ({ page }) => {
+    await page.addInitScript(() => {
+      window.blocked = true;
+      const real = Object.getOwnPropertyDescriptor(Window.prototype, 'localStorage') || Object.getOwnPropertyDescriptor(window, 'localStorage');
+      Object.defineProperty(window, 'localStorage', { get() {
+        if (window.blocked) throw new DOMException('blocked', 'SecurityError');
+        return real.get.call(window);
+      } });
+    });
+    await page.goto('#/labs/decomp/d1');
+    await expect(page.locator('h1')).toBeVisible();
+    await expect(notice(page)).toBeEmpty();
+    await page.fill('textarea[data-note="d1:scope"]', 'One');
+    await expect(notice(page)).toContainText('not saving');
+    await page.evaluate(() => { window.blocked = false; });
+    await page.fill('textarea[data-note="d1:scope"]', 'Two');
+    await expect(notice(page)).toBeEmpty();
+  });
+
+  test('no notice appears when saving works', async ({ page }) => {
+    await page.goto('#/labs/stories');
+    await fillStory(page);
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('fde_stories'))).toContain('Example result');
+    await expect(notice(page)).toBeEmpty();
+  });
+});
+
 test('question search covers answers and lists title or prompt matches first', async ({ page }) => {
   await page.goto('#/labs/questions');
   await page.fill('#qSearch', 'schema');
