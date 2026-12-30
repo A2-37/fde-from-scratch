@@ -133,6 +133,7 @@ unique('simulations', simulations.map((s) => s.id));
 unique('simulation options', simulations.flatMap((s) => s.stages.flatMap((st) => st.options.map((o) => o.id))));
 for (const s of simulations) {
   required(`simulation ${s.id}`, s, ['title', 'companyStyle', 'difficulty', 'client', 'stakes', 'role', 'background', 'stages', 'debrief']);
+  required(`simulation ${s.id} debrief`, s.debrief, ['lesson', 'coreSkills']);
   for (const o of s.stages.flatMap((st) => st.options)) {
     for (const k of Object.keys(o.impact)) {
       if (!['trust', 'integrity', 'velocity'].includes(k)) fail(`simulation ${s.id} ${o.id}: unknown impact "${k}"`);
