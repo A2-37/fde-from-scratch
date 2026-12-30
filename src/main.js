@@ -587,7 +587,7 @@ function viewHome() {
         <div class="section-head">
           <span class="eyebrow">// Where are you starting from?</span>
           <h2>Pick a track that fits today</h2>
-          <p>You can switch any time — your checkmarks carry over.</p>
+          <p>You can switch any time. Each track has its own milestones, and your progress on this one is kept for when you come back.</p>
         </div>
         <div class="track-grid">
           ${Object.values(experienceLevels).map((r) => `
@@ -1436,7 +1436,7 @@ function viewLibrary(_, params, fromNavigation) {
 }
 
 function fieldGuidesHtml() {
-  return `<section class="lib-group lib-guides" id="field-guides" aria-labelledby="field-guides-title">
+  return `<section class="lib-group lib-guides" id="field-guides" tabindex="-1" aria-labelledby="field-guides-title">
       <h2 class="lib-group-title" id="field-guides-title">Field guides <span class="dim mono">${fieldGuides.length}</span></h2>
       <p class="lead">Long-form manuals that go deeper than any single link: worked examples, templates, checklists and exercises.</p>
       <div class="lib-grid">
@@ -1790,7 +1790,7 @@ function adoptRole(roleId) {
 
 const ACTIONS = {
   'home-pick'(el) {
-    if (state.onboarded) { adoptRole(el.dataset.role); toast('Track switched — checkmarks kept.'); location.hash = '#/journey'; }
+    if (state.onboarded) { adoptRole(el.dataset.role); toast('Track switched. Your progress on the other track is saved.'); location.hash = '#/journey'; }
     else { state.onboard = { step: 2, role: el.dataset.role, target: state.target }; location.hash = '#/start'; }
   },
   'pick-role'(el) { state.onboard.role = el.dataset.role; rerender(); },
@@ -1831,7 +1831,7 @@ const ACTIONS = {
     rerender(); window.scrollTo({ top: 0 });
   },
   'quiz-reset'() { state.quiz = {}; state.quizIndex = 0; persist('fde_quiz_answers', 'quiz'); rerender(); window.scrollTo({ top: 0 }); },
-  'adopt-role'(el) { adoptRole(el.dataset.role); toast('Journey switched — checkmarks kept.'); location.hash = '#/journey'; },
+  'adopt-role'(el) { adoptRole(el.dataset.role); toast('Track switched. Your progress on the other track is saved.'); location.hash = '#/journey'; },
   'sim-pick'(el) {
     const run = state.sim; const sim = simulations.find((s) => s.id === run.id);
     const opt = sim.stages[run.idx].options.find((o) => o.id === el.dataset.id);
@@ -2049,8 +2049,19 @@ document.getElementById('themeToggle').addEventListener('click', () => {
   const next = effectiveTheme() === 'light' ? 'dark' : 'light';
   document.documentElement.dataset.theme = next;
   try { localStorage.setItem('fde_theme', next); } catch { /* ignore */ }
-  document.querySelector('meta[name="theme-color"]').setAttribute('content', next === 'light' ? '#F5F6F2' : '#0A0E14');
+  for (const meta of document.querySelectorAll('meta[name="theme-color"]')) meta.content = next === 'light' ? '#F5F6F2' : '#0A0E14';
   renderChrome(parseHash().path);
+});
+
+// In-page links such as the skip link: go to the target and keep the route, which lives in the hash.
+document.addEventListener('click', (e) => {
+  const link = e.target.closest('a[href^="#"]:not([href^="#/"])');
+  if (!link || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const target = document.getElementById(link.hash.slice(1));
+  if (!target) return;
+  e.preventDefault();
+  target.scrollIntoView({ block: 'start' });
+  target.focus({ preventScroll: true });
 });
 
 // Deep links set filters on arrival, not when an in-page control re-renders the view.
