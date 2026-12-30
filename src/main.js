@@ -2037,7 +2037,7 @@ document.getElementById('themeToggle').addEventListener('click', () => {
   const next = effectiveTheme() === 'light' ? 'dark' : 'light';
   document.documentElement.dataset.theme = next;
   try { localStorage.setItem('fde_theme', next); } catch { /* ignore */ }
-  document.querySelector('meta[name="theme-color"]').setAttribute('content', next === 'light' ? '#F5F6F2' : '#0A0E14');
+  for (const meta of document.querySelectorAll('meta[name="theme-color"]')) meta.content = next === 'light' ? '#F5F6F2' : '#0A0E14';
   renderChrome(parseHash().path);
 });
 
