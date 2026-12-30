@@ -124,7 +124,12 @@ unique('STAR fields', starFields.map((f) => f.id));
 
 // Question bank, cases, companies
 unique('questions', questionBank.map((q) => q.id));
-questionBank.forEach((q) => required(`question ${q.id}`, q, ['category', 'company', 'level', 'title', 'prompt', 'modelAnswer', 'redFlags', 'followUp']));
+const { ALL_LEVELS, QUESTION_LEVELS } = await import(new URL('../src/lib/questions.js', import.meta.url));
+const questionLevels = [ALL_LEVELS, ...QUESTION_LEVELS];
+questionBank.forEach((q) => {
+  required(`question ${q.id}`, q, ['category', 'company', 'level', 'title', 'prompt', 'modelAnswer', 'redFlags', 'followUp']);
+  if (!questionLevels.includes(q.level)) fail(`question ${q.id}: level must be ${questionLevels.join(', ')}`);
+});
 unique('case studies', caseStudies.map((c) => c.id));
 unique('companies', companyPlaybooks.map((c) => c.id));
 
