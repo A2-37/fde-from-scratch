@@ -126,3 +126,44 @@ test('corrupt saved data does not break the app', async ({ page }) => {
   await page.goto('#/journey');
   await expect(page.locator('.journey')).toBeVisible();
 });
+
+test.describe('scroll position', () => {
+  const scrollY = (page) => page.evaluate(() => Math.round(window.scrollY));
+
+  test('Back from a drill returns to the same place in the list, and a link opens at the top', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto('#/labs/decomp');
+    const card = page.locator('#app a[href^="#/labs/decomp/"]').last();
+    await card.scrollIntoViewIfNeeded();
+    const before = await scrollY(page);
+    expect(before).toBeGreaterThan(200);
+    await card.click(); // at once, before the delayed save
+
+    await expect(page.locator('details.hint').first()).toBeAttached();
+    expect(await scrollY(page)).toBe(0);
+    await expect(page.locator('#main')).toBeFocused();
+
+    await page.goBack();
+    await expect(card).toBeInViewport();
+    expect(await scrollY(page)).toBe(before);
+    await expect(page.locator('#main')).toBeFocused();
+
+    await page.goForward();
+    await expect(page.locator('details.hint').first()).toBeAttached();
+    expect(await scrollY(page)).toBe(0);
+  });
+
+  for (const route of ['#/journey', '#/labs/cases', '#/playbooks']) {
+    test(`Back restores the position on ${route}`, async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 500 });
+      await page.goto(route);
+      await page.evaluate(() => window.scrollTo({ top: 120, behavior: 'instant' }));
+      await expect.poll(() => page.evaluate(() => history.state?.scrollY)).toBe(120); // the delayed save
+      await page.evaluate(() => { location.hash = '#/library'; });
+      await expect(page.locator('#libList')).toBeVisible();
+      expect(await scrollY(page)).toBe(0);
+      await page.goBack();
+      await expect.poll(() => scrollY(page)).toBe(120);
+    });
+  }
+});
