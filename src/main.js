@@ -1425,7 +1425,7 @@ function viewLibrary(_, params, fromNavigation) {
 }
 
 function fieldGuidesHtml() {
-  return `<section class="lib-group lib-guides" id="field-guides" aria-labelledby="field-guides-title">
+  return `<section class="lib-group lib-guides" id="field-guides" tabindex="-1" aria-labelledby="field-guides-title">
       <h2 class="lib-group-title" id="field-guides-title">Field guides <span class="dim mono">${fieldGuides.length}</span></h2>
       <p class="lead">Long-form manuals that go deeper than any single link: worked examples, templates, checklists and exercises.</p>
       <div class="lib-grid">
@@ -2039,6 +2039,17 @@ document.getElementById('themeToggle').addEventListener('click', () => {
   try { localStorage.setItem('fde_theme', next); } catch { /* ignore */ }
   for (const meta of document.querySelectorAll('meta[name="theme-color"]')) meta.content = next === 'light' ? '#F5F6F2' : '#0A0E14';
   renderChrome(parseHash().path);
+});
+
+// In-page links such as the skip link: go to the target and keep the route, which lives in the hash.
+document.addEventListener('click', (e) => {
+  const link = e.target.closest('a[href^="#"]:not([href^="#/"])');
+  if (!link || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const target = document.getElementById(link.hash.slice(1));
+  if (!target) return;
+  e.preventDefault();
+  target.scrollIntoView({ block: 'start' });
+  target.focus({ preventScroll: true });
 });
 
 // Deep links set filters on arrival, not when an in-page control re-renders the view.
