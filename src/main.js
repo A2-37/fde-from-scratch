@@ -326,6 +326,7 @@ function render({ fromNavigation = false } = {}) {
   const focusKey = document.activeElement?.dataset?.key;
   const scrollY = window.scrollY;
   const routeChanged = path !== lastPath;
+  const reopen = routeChanged ? () => {} : keepOpen(app);
 
   if (routeChanged) stopTicker();
   if (view !== viewStart) state.onboard = null;
@@ -334,6 +335,7 @@ function render({ fromNavigation = false } = {}) {
   document.title = `${title} · FDE from Scratch`;
   renderChrome(path);
   after?.();
+  reopen();
 
   if (routeChanged) {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -349,6 +351,15 @@ function render({ fromNavigation = false } = {}) {
 }
 
 const rerender = render;
+
+// Remember which <details> are open before a redraw. Call the returned function afterwards to open them again.
+function keepOpen(root) {
+  const open = [...root.querySelectorAll('details[open][data-details]')].map((d) => d.dataset.details);
+  return () => open.forEach((key) => {
+    const details = root.querySelector(`details[data-details="${CSS.escape(key)}"]`);
+    if (details) details.open = true;
+  });
+}
 
 // Replace one component in place instead of re-rendering the whole view, so a click on a diagram
 // or knowledge check doesn't replay animations elsewhere on the page.
@@ -1296,7 +1307,7 @@ function questionListHtml(list = filteredQuestions()) {
   if (!list.length) return `<div class="empty card">${icon('search', 'icon-lg')}<p class="mt-8">No questions match. Try a broader term or the All filter.</p></div>`;
 
   return list.map((q) => `
-    <details class="card q-card" data-qid="${q.id}">
+    <details class="card q-card" data-qid="${q.id}" data-details="q-${q.id}">
       <summary>
         <div>
           <div class="chip-row"><span class="chip chip-blue">${esc(q.category)}</span><span class="chip chip-mono">${esc(q.company)}</span><span class="chip chip-mono">${esc(q.level)}</span>${state.practiced[q.id] ? '<span class="chip chip-accent">Practiced</span>' : ''}</div>
@@ -1635,7 +1646,7 @@ function viewDecomp([promptId]) {
             <section class="panel drill-phase">
               <div class="spread"><h2 class="drill-phase-title"><span class="step-n">${pad(i + 1)}</span> ${esc(ph.title)}</h2><span class="chip chip-mono">${ph.minutes} min</span></div>
               <p class="muted mt-8">${esc(ph.guide)}</p>
-              <details class="hint"><summary>${icon('bulb', 'icon-sm')} Show a hint</summary><p>${esc(ph.hint)}</p></details>
+              <details class="hint" data-details="hint-${ph.id}"><summary>${icon('bulb', 'icon-sm')} Show a hint</summary><p>${esc(ph.hint)}</p></details>
               <label class="sr-only" for="note-${ph.id}">Your notes for ${esc(ph.title)}</label>
               <textarea id="note-${ph.id}" class="notes" rows="5" data-note="${d.id}:${ph.id}" placeholder="Your notes…">${esc(ds.notes[ph.id] || '')}</textarea>
             </section>
@@ -1845,10 +1856,11 @@ const ACTIONS = {
   'toggle-practiced'(el) {
     const id = el.dataset.id;
     flag('practiced', 'fde_practiced', id, XP.practiced, 'Question practiced');
+    const reopen = keepOpen(app);
     document.getElementById('qList').innerHTML = questionListHtml();
+    reopen();
     renderChrome(parseHash().path);
-    const card = app.querySelector(`details[data-qid="${id}"]`);
-    if (card) { card.open = true; card.querySelector('[data-action="toggle-practiced"]')?.focus({ preventScroll: true }); }
+    app.querySelector(`details[data-qid="${id}"] [data-action="toggle-practiced"]`)?.focus({ preventScroll: true });
   },
   'q-cat'(el) {
     state.qCat = el.dataset.cat;
