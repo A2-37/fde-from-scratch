@@ -345,6 +345,7 @@ function render({ fromNavigation = false } = {}) {
   const scrollY = window.scrollY;
   const routeChanged = path !== lastPath;
   const reopen = routeChanged ? () => {} : keepOpen(app);
+  const placeDiagrams = keepDiagramScroll();
 
   if (routeChanged) stopTicker();
   if (view !== viewStart) state.onboard = null;
@@ -354,6 +355,7 @@ function render({ fromNavigation = false } = {}) {
   renderChrome(path);
   after?.();
   reopen();
+  placeDiagrams({ showActive: routeChanged });
 
   if (routeChanged) {
     window.scrollTo({ top: history.state?.scrollY ?? 0, behavior: 'instant' }); // a new link has no saved position
@@ -380,13 +382,40 @@ function keepOpen(root) {
   });
 }
 
+// On phones, wide diagrams scroll sideways. Remember how far before a redraw, and call the returned
+// function afterwards. With `showActive`, a selected part that is out of sight scrolls into view.
+function keepDiagramScroll() {
+  const key = (canvas) => canvas.closest('.dg')?.id;
+  const left = new Map([...app.querySelectorAll('.dg-canvas')].map((c) => [key(c), c.scrollLeft]));
+  return ({ showActive }) => {
+    markScrollableDiagrams();
+    for (const canvas of app.querySelectorAll('.dg-canvas[tabindex]')) {
+      canvas.scrollLeft = left.get(key(canvas)) ?? 0;
+      const part = showActive && canvas.querySelector('.is-active')?.getBoundingClientRect();
+      const box = canvas.getBoundingClientRect();
+      if (part && (part.left < box.left || part.right > box.right)) canvas.scrollLeft += (part.left + part.right - box.left - box.right) / 2;
+    }
+  };
+}
+
+// A diagram that scrolls needs a tab stop and a name, so the keyboard can scroll it. One that fits doesn't.
+function markScrollableDiagrams() {
+  for (const canvas of app.querySelectorAll('.dg-canvas')) {
+    const attrs = { tabindex: '0', role: 'region', 'aria-label': `${canvas.closest('.dg')?.querySelector('.dg-title')?.textContent || 'Diagram'} (scrolls sideways)` };
+    const scrolls = canvas.scrollWidth > canvas.clientWidth;
+    for (const [name, value] of Object.entries(attrs)) scrolls ? canvas.setAttribute(name, value) : canvas.removeAttribute(name);
+  }
+}
+
 // Replace one component in place instead of re-rendering the whole view, so a click on a diagram
 // or knowledge check doesn't replay animations elsewhere on the page.
 function swap(id, html) {
   const old = document.getElementById(id);
   if (!old) { rerender(); return; }
   const focusKey = document.activeElement?.dataset?.key;
+  const placeDiagrams = keepDiagramScroll();
   old.outerHTML = html;
+  placeDiagrams({ showActive: old.matches('.dg') });
   if (focusKey) app.querySelector(`[data-key="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });
 }
 
@@ -2130,5 +2159,6 @@ document.addEventListener('click', (e) => {
 // Deep links set filters on arrival, not when an in-page control re-renders the view.
 const renderRoute = () => render({ fromNavigation: true });
 window.addEventListener('hashchange', renderRoute);
+window.addEventListener('resize', markScrollableDiagrams);
 renderStaticChrome();
 renderRoute();

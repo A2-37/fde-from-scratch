@@ -607,6 +607,13 @@ textarea.notes:focus { outline: none; border-color: var(--accent); box-shadow: 0
 .dg-canvas { margin-top: 16px; display: flex; justify-content: center; }
 .interactive-svg { width: 100%; height: auto; display: block; overflow: visible; }
 .dg-square { max-width: 400px; }
+
+/* On phones a drawing keeps its full size, so its text stays readable, and scrolls sideways like the route map. */
+@media screen and (max-width: 640px) {
+  .dg-canvas { justify-content: flex-start; overflow: auto hidden; }
+  .dg-canvas .interactive-svg { flex: none; min-width: var(--dg-w); }
+}
+.dg-canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-sm); }
 .dg-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: center; margin-top: 8px; }
 @media (max-width: 860px) { .dg-split { grid-template-columns: 1fr; } }
 .article .dg-split { grid-template-columns: 1fr; } /* the reading column is too narrow for side-by-side */
