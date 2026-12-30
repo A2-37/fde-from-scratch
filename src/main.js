@@ -4,6 +4,7 @@ import { companyPlaybooks } from './data/companies.js';
 import { simulations } from './data/simulations.js';
 import { caseStudies } from './data/caseStudies.js';
 import { questionBank } from './data/questionBank.js';
+import { QUESTION_LEVELS, levelMatches } from './lib/questions.js';
 import { orientationLessons } from './data/foundations.js';
 import { resources, resourceTopics } from './data/resources.js';
 import { fieldGuides, GUIDES_BASE } from './data/guides.js';
@@ -112,6 +113,7 @@ const state = {
   sim: null,
   qSearch: '',
   qCat: 'All',
+  qLevel: 'all',
   diagrams: {}                               // { diagramName: selected value }
 };
 
@@ -1313,6 +1315,7 @@ function viewQuestions(_, params, fromNavigation) {
   const c = params.get('c');
   if (fromNavigation && c !== null) {
     state.qCat = cats.includes(c) ? c : 'All';
+    state.qLevel = 'all';
     state.qSearch = '';
   }
   const list = filteredQuestions();
@@ -1326,6 +1329,9 @@ function viewQuestions(_, params, fromNavigation) {
         <label class="search"><span class="sr-only">Search questions</span>${icon('search')}<input type="search" id="qSearch" placeholder="Search questions, answers, red flags..." value="${esc(state.qSearch)}" data-key="qsearch" autocomplete="off"></label>
         <div class="filters" role="group" aria-label="Filter by category">
           ${cats.map((cat, i) => `<button class="filter" type="button" data-action="q-cat" data-cat="${esc(cat)}" aria-pressed="${state.qCat === cat}" data-key="cat-${i}">${esc(cat)}</button>`).join('')}
+        </div>
+        <div class="filters" role="group" aria-label="Filter by level">
+          ${['all', ...QUESTION_LEVELS].map((l, i) => `<button class="filter" type="button" data-action="q-level" data-level="${esc(l)}" aria-pressed="${state.qLevel === l}" data-key="ql-${i}">${l === 'all' ? 'Any level' : esc(l)}</button>`).join('')}
         </div>
         <p class="muted" id="qStatus" role="status">${esc(resultStatus(list.length, 'question'))}</p>
       </div>
@@ -1345,6 +1351,7 @@ function filteredQuestions() {
   return questionBank
     .filter((q) =>
       (state.qCat === 'All' || q.category === state.qCat) &&
+      levelMatches(q.level, state.qLevel) &&
       matches(`${q.title} ${q.prompt} ${q.company} ${q.category} ${q.modelAnswer || ''} ${q.redFlags || ''} ${q.followUp || ''}`))
     .sort((a, b) => {
       const aMatch = matches(`${a.title} ${a.prompt}`);
@@ -1361,7 +1368,7 @@ function updateQuestionResults() {
 
 function questionListHtml(list = filteredQuestions()) {
   const matches = searchMatcher(state.qSearch);
-  if (!list.length) return `<div class="empty card">${icon('search', 'icon-lg')}<p class="mt-8">No questions match. Try a broader term or the All filter.</p></div>`;
+  if (!list.length) return `<div class="empty card">${icon('search', 'icon-lg')}<p class="mt-8">No questions match. Try a broader term, another category or any level.</p></div>`;
 
   return list.map((q) => `
     <details class="card q-card" data-qid="${q.id}" data-details="q-${q.id}">
@@ -1925,6 +1932,12 @@ const ACTIONS = {
     history.replaceState(null, '', '#/labs/questions');
     app.querySelectorAll('[data-action="q-cat"]').forEach((button) =>
       button.setAttribute('aria-pressed', String(button.dataset.cat === state.qCat)));
+    updateQuestionResults();
+  },
+  'q-level'(el) {
+    state.qLevel = el.dataset.level;
+    app.querySelectorAll('[data-action="q-level"]').forEach((button) =>
+      button.setAttribute('aria-pressed', String(button.dataset.level === state.qLevel)));
     updateQuestionResults();
   },
   'lib-topic'(el) {

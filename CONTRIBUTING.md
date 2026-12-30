@@ -122,7 +122,7 @@ Long-form guides live in [`docs/guides/`](docs/guides). Each one starts with an 
   id: 'qb_21',
   category: 'The Decomp',      // reuse an existing category where possible
   company: 'Databricks',       // or a style like 'All Enterprise Leaders'
-  level: 'Mid / Senior',
+  level: 'Mid / Senior',       // or 'Entry / Mid', or 'All Levels', which every level filter shows
   title: 'Short title',
   prompt: 'The question as an interviewer would ask it.',
   modelAnswer: '1. First step…\n2. Second step…',   // numbered lines separated by \n
