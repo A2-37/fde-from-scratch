@@ -49,6 +49,21 @@ const MORE_GUIDES = [
 /* ==========================================================================
    1. STORAGE + STATE
    ========================================================================== */
+const unsaved = new Map(); // key -> value of saves that failed
+
+function save(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    unsaved.delete(key);
+  } catch { unsaved.set(key, value); } // storage blocked or full
+}
+
+function showSaveNotice() {
+  const el = document.getElementById('saveNotice');
+  const text = unsaved.size ? 'Your browser is not saving progress. Copy your notes before you close this tab.' : '';
+  if (el && el.textContent !== text) el.textContent = text; // screen readers announce each change
+}
+
 const store = {
   get(key, fallback) {
     try {
@@ -58,7 +73,10 @@ const store = {
     } catch { return fallback; }
   },
   set(key, value) {
-    try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage unavailable */ }
+    save(key, value);
+    // Saving works: also try what failed before, because some values are only saved once.
+    if (!unsaved.has(key)) for (const [k, v] of [...unsaved]) save(k, v);
+    showSaveNotice();
   }
 };
 
@@ -1708,7 +1726,8 @@ function viewDecomp([promptId]) {
                 </label>`).join('')}
             </div>
             <div class="btn-row mt-24">
-              <button class="btn btn-primary" type="button" data-action="drill-complete" data-id="${d.id}" data-key="drill-complete">${icon('check')} ${ds.done ? 'Completed — run it again later' : 'Mark drill complete'}</button>
+              <button class="btn ${ds.done ? 'btn-secondary' : 'btn-primary'}" type="button" data-action="drill-complete" data-id="${d.id}" data-key="drill-complete">${icon('check')} ${ds.done ? 'Completed' : 'Mark drill complete'}</button>
+              ${ds.done ? `<button class="btn btn-secondary" type="button" data-action="drill-rerun" data-id="${d.id}" data-key="drill-rerun">${icon('play')} Run again</button>` : ''}
               <button class="btn btn-secondary" type="button" data-action="drill-copy" data-id="${d.id}">${icon('copy')} Copy notes as Markdown</button>
               <button class="btn btn-ghost" type="button" data-action="drill-clear" data-id="${d.id}" data-key="drill-clear">${icon('reset')} Clear notes</button>
             </div>
@@ -1953,8 +1972,18 @@ const ACTIONS = {
   'drill-twist'(el) { state.revealTwist[el.dataset.id] = true; rerender(); },
   'drill-complete'(el) {
     const ds = drillState(el.dataset.id);
-    if (!ds.done) { ds.done = true; persist('fde_drills', 'drills'); award(XP.drill, 'Drill complete'); }
-    stopTicker(); rerender();
+    ds.done = !ds.done;
+    persist('fde_drills', 'drills');
+    if (ds.done) { award(XP.drill, 'Drill complete'); stopTicker(); }
+    rerender();
+  },
+  'drill-rerun'(el) {
+    if (!window.confirm('Run this drill again? This clears your notes, self-review and clock. The drill stays completed.')) return;
+    stopTickerOnly();
+    state.drillTimer = null;
+    state.drills[el.dataset.id] = { notes: {}, rubric: {}, done: true };
+    persist('fde_drills', 'drills');
+    delete state.revealTwist[el.dataset.id]; rerender();
   },
   'drill-copy'(el) { copyMarkdown(drillMarkdown(el.dataset.id), `decomp-${el.dataset.id}.md`); },
   'drill-clear'(el) {
