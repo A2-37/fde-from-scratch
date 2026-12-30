@@ -131,6 +131,16 @@ test.describe('question bank', () => {
     await expect(page.locator('#app img[src="x"]')).toHaveCount(0);
   });
 
+  test('SQL questions show sample data, a query and its result', async ({ page }) => {
+    await page.goto(`#/labs/questions?c=${encodeURIComponent('SQL & Data Wrangling')}`);
+    await expect(page.locator('.q-card')).toHaveCount(6);
+    const card = page.locator('.q-card', { hasText: 'The NOT IN that returns nothing' });
+    await card.locator('summary').click();
+    await expect(card.locator('.q-code').first()).toContainText('INSERT INTO tickets VALUES (10, 1), (11, NULL);');
+    await expect(card.locator('.q-code').last()).toHaveText('name\nNorth Clinic\nDelta Mills');
+    await expect(page.locator('.q-card', { hasText: 'Read the plan of a slow lookup' }).locator('.q-code')).toHaveCount(4);
+  });
+
   test('marking a question practiced keeps the card open', async ({ page }) => {
     await page.goto('#/labs/questions');
     await page.locator('.q-card summary').first().click();
