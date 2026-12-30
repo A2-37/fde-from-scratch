@@ -1539,6 +1539,7 @@ function viewProjects([projectId]) {
         <div class="stack" style="--stack:20px">
           <div class="callout amber"><div class="callout-title">The customer brief</div><p>${esc(p.brief)}</p></div>
           <section class="panel"><div class="panel-title">What you'll build</div><p>${esc(p.build)}</p><div class="chip-row mt-16">${p.stack.map((x) => `<span class="chip chip-mono">${esc(x)}</span>`).join('')}</div></section>
+          ${p.starter ? `<section class="panel"><div class="panel-title">Sample data</div><p>A small script makes the customer's files, faults included, and an answer key to check your result. It needs only Python.</p><a class="btn btn-secondary btn-sm mt-16" href="${REPO}/tree/main/${p.starter}" target="_blank" rel="noopener">Get the starter ${icon('external', 'icon-sm')}<span class="sr-only">(opens in a new tab)</span></a></section>` : ''}
           <section class="panel"><div class="panel-title">Acceptance criteria</div>
             <div class="task-list">
               ${p.criteria.map((c) => `
