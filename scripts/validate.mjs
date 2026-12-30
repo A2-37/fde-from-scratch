@@ -127,6 +127,7 @@ unique('questions', questionBank.map((q) => q.id));
 questionBank.forEach((q) => required(`question ${q.id}`, q, ['category', 'company', 'level', 'title', 'prompt', 'modelAnswer', 'redFlags', 'followUp']));
 unique('case studies', caseStudies.map((c) => c.id));
 unique('companies', companyPlaybooks.map((c) => c.id));
+questionBank.filter((q) => q.sql).forEach((q) => required(`question ${q.id} sql`, q.sql, ['setup', 'query', 'result']));
 
 // Simulations
 unique('simulations', simulations.map((s) => s.id));
