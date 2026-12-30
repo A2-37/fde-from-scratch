@@ -246,6 +246,31 @@ test.describe('decomp drill', () => {
     });
   });
 
+  test('a worked answer appears only after the drill is complete', async ({ page }) => {
+    const answer = page.locator('.worked-answer');
+    const complete = async (id) => {
+      await page.goto(`#/labs/decomp/${id}`);
+      await expect(page.locator('#drillClock')).toBeVisible();
+      await expect(answer).toHaveCount(0);
+      await page.click('[data-action="drill-complete"]');
+      await expect(answer).toHaveCount(1);
+      await expect(answer).not.toHaveAttribute('open', '');
+      await answer.locator('summary').click();
+    };
+    await complete('d3');
+    await expect(answer.locator('dt')).toHaveText(['Operator and metric', 'Entities', 'The ugliest data source', 'First workflow', 'Failure modes', 'What the twist changes']);
+    await expect(answer.locator('li')).toHaveCount(3);
+
+    await complete('d4');
+    await expect(answer.getByRole('link')).toHaveAttribute('href', '#/labs/cases/cs_fraud_aml');
+
+    await complete('d1');
+    await answer.getByRole('link', { name: 'Decomp: Container port congestion' }).click();
+    await expect(page.locator('.q-card')).toHaveCount(1);
+    await expect(page.locator('.q-card')).toHaveAttribute('open', '');
+    await expect(page.locator('.q-card')).toContainText('Find the binding constraint before designing anything');
+  });
+
   test('notes, twist and completion persist across reloads', async ({ page }) => {
     await page.goto('#/labs/decomp/d1');
     await page.fill('textarea[data-note="d1:scope"]', 'Operator is the terminal planner; metric is truck turn time.');
