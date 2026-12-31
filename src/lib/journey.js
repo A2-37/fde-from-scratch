@@ -10,7 +10,8 @@ export const PRACTICE_RULES = [
   [/diplomac|client|stakeholder|executive|storytelling|leadership|behavioral|board/, { href: '#/labs/simulator', label: 'Run a field simulation', icon: 'activity' }],
   [/linux|network|diagnos|air-gap|zero-trust|vpc|identity|security|infrastructure/, { href: qHref('Linux & Systems Diagnostics'), label: 'Drill systems triage questions', icon: 'terminal' }],
   [/\bai\b|\bllms?\b|\brag\b|agent|generative/, { href: qHref('Enterprise AI & LLMs'), label: 'Practice applied AI questions', icon: 'zap' }],
-  [/\bsql\b|wrangling|spark|lakehouse|distributed|streaming|data engine|pipeline/, { href: qHref('Distributed Systems & Lakehouse'), label: 'Practice data systems questions', icon: 'database' }],
+  [/\bsql\b|wrangling/, { href: qHref('SQL & Data Wrangling'), label: 'Practice SQL questions', icon: 'database' }],
+  [/spark|lakehouse|distributed|streaming|data engine|pipeline/, { href: qHref('Distributed Systems & Lakehouse'), label: 'Practice data systems questions', icon: 'database' }],
   [/coding|algo|full-stack|velocity|mvp|prototyp|fast shipping/, { href: qHref('Live Coding / Algo Patterns'), label: 'Practice coding patterns', icon: 'code' }],
   [/field-to-product|next deployment/, { href: qHref('Product Sense & Scoping'), label: 'Practice product sense questions', icon: 'target' }],
   [/interview|mock|gauntlet|company|evaluation|polish/, { href: '#/playbooks', label: 'Open company playbooks', icon: 'building' }]
