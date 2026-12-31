@@ -82,12 +82,12 @@ describe('practiceFor', () => {
       `unexpected AI practice for ${station.title}: ${out.map((l) => l.label).join(', ')}`
     );
   });
-  test('Associate station 02 suggests data practice for SQL and wrangling', () => {
+  test('Associate station 02 opens the SQL questions', () => {
     const station = experienceLevels.entry.weeks[1];
     const out = practiceFor(station);
     assert.ok(
-      out.some((l) => l.href === '#/labs/questions?c=Distributed%20Systems%20%26%20Lakehouse'),
-      `missing data practice for ${station.title}: ${out.map((l) => l.label).join(', ')}`
+      out.some((l) => l.href === '#/labs/questions?c=SQL%20%26%20Data%20Wrangling'),
+      `missing SQL practice for ${station.title}: ${out.map((l) => l.label).join(', ')}`
     );
   });
 });

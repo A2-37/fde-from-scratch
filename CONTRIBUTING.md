@@ -131,6 +131,18 @@ Long-form guides live in [`docs/guides/`](docs/guides). Each one starts with an 
 }
 ```
 
+A SQL question also gets a `sql` field, so learners can run it:
+
+```js
+sql: {
+  setup: `CREATE TABLE …; INSERT INTO …;`,  // small sample data
+  query: `SELECT …;`,                       // the query of the model answer
+  result: `col_a | col_b\n1 | x`            // its output, with NULL written as NULL
+}
+```
+
+`npm test` runs the query on the sample data in SQLite and compares the result. Use SQL that also works in PostgreSQL and DuckDB. If a question needs one database, name it in `dialect`. The test then skips it, so run it yourself.
+
 ### Add a portfolio project or decomp prompt
 
 See the existing entries in `labs.js`. A project needs a realistic customer **brief**, what to **build**, four testable **criteria**, the **proof** to show, and Library `resources` IDs that exist. A decomp prompt needs a **twist** — a constraint the interviewer adds halfway through. It also needs an answer to compare with: a `reference` to a question (`{ question: 'qb_1' }`) or a case (`{ caseStudy: 'cs_ontology' }`), or a short `outline`.

@@ -331,5 +331,210 @@ export const questionBank = [
     modelAnswer: "1. Regulate your own nervous system and listen actively: do not become defensive, make excuses about their schema change, or blame their database team. Acknowledge the severity: 'I completely understand your frustration. Having an empty dashboard this morning ahead of steering is unacceptable.'\n2. Focus on transparency and containment: provide immediate factual clarity without techno-babble: 'The script encountered an unannounced column type migration in table X and halted to prevent corrupting downstream historical numbers. Here is what we know, and the raw data is completely intact.'\n3. Outline the immediate recovery and the permanent fix: 'We have patched the schema mapper and backfilled the data; the dashboard is live right now with valid figures. To ensure this never happens again, we are implementing schema-on-read defensive validation with automatic quarantine of drifted rows, so downstream dashboards stay populated while alerting us immediately.'\n4. Offer to brief the steering committee together: 'I am prepared to stand with you in the steering meeting, explain the root cause and the guardrail we put in place, and take full accountability so your leadership has total confidence in the numbers.'\n5. Follow through: deliver a clean incident postmortem within 24 hours, including unit tests that simulate schema drift.",
     redFlags: "Blaming the customer's engineers for changing the schema without telling you; downplaying the impact ('it was only an ingestion glitch'); hiding the error; arguing about the contract terms.",
     followUp: "The steering meeting goes well, but the client VP demands a contractual 99.99% uptime guarantee for the remaining pilot weeks. How do you respond?"
+  },
+  {
+    id: "qb_31",
+    category: "SQL & Data Wrangling",
+    company: "Any enterprise team",
+    level: "Entry / Mid",
+    title: "SQL: The latest status of every shipment",
+    prompt: "A tracking table keeps every status change of every shipment. The customer wants one row per shipment with its current status. Some feeds send two updates with the same time. Write the query.",
+    modelAnswer: "1. Say what makes a row the latest: the highest updated_at, and for equal times a tie-breaker that means something. Here id grows with arrival, so the later id wins. Ask whether that holds for every feed.\n2. Number the rows inside each shipment with ROW_NUMBER, newest first, and keep number 1. ROW_NUMBER gives exactly one row per shipment, also when times are equal.\n3. RANK would return both rows of shipment 101, because they tie. MAX(updated_at) with a join back has the same problem.\n4. Check the result: the number of rows must equal COUNT(DISTINCT shipment_id).\n5. On a large table, an index on (shipment_id, updated_at, id) lets the database read each shipment in order. PostgreSQL also has DISTINCT ON for this, and DuckDB, Snowflake and Databricks have QUALIFY.",
+    redFlags: "Selecting status next to MAX(updated_at) without grouping by it; no tie-breaker, so the answer changes between runs; not checking that there is one row per shipment.",
+    followUp: "An update for shipment 102 from yesterday arrives today. Is your answer still right, and what would you store to find out?",
+    sql: {
+      setup: `CREATE TABLE shipment_status (
+  id INTEGER, shipment_id INTEGER, status VARCHAR(20), updated_at VARCHAR(16)
+);
+INSERT INTO shipment_status VALUES
+  (1, 101, 'picked up',  '2026-03-01 08:00'),
+  (2, 102, 'picked up',  '2026-03-01 09:30'),
+  (3, 101, 'in transit', '2026-03-02 07:15'),
+  (4, 101, 'delayed',    '2026-03-02 07:15'),
+  (5, 103, 'picked up',  '2026-03-02 10:00'),
+  (6, 102, 'delivered',  '2026-03-03 16:45');`,
+      query: `SELECT shipment_id, status, updated_at
+FROM (
+  SELECT s.*, ROW_NUMBER() OVER (
+    PARTITION BY shipment_id ORDER BY updated_at DESC, id DESC
+  ) AS rn
+  FROM shipment_status s
+) numbered
+WHERE rn = 1
+ORDER BY shipment_id;`,
+      result: `shipment_id | status | updated_at
+101 | delayed | 2026-03-02 07:15
+102 | delivered | 2026-03-03 16:45
+103 | picked up | 2026-03-02 10:00`
+    }
+  },
+  {
+    id: "qb_32",
+    category: "SQL & Data Wrangling",
+    company: "Databricks / Snowflake style",
+    level: "Mid / Senior",
+    title: "SQL: Sessions from a stream of events",
+    prompt: "You have one row for each click in a customer's internal tool, with the time in seconds. A session ends after 30 minutes without a click. Return each session with its user, start, end and number of clicks.",
+    modelAnswer: "1. Clarify the rule at the edge: is a gap of exactly 30 minutes a new session? Here it is not, only a longer gap is. Write that down, because the counts depend on it.\n2. Use LAG to put the time of the user's previous click next to each click.\n3. Mark a click with 1 if it has no previous click or if the gap is longer than 1,800 seconds, else 0.\n4. Add the marks up per user in time order. The running total goes up by one at each new session, so it is a session number.\n5. Group by user and session number. This pattern is called gaps and islands. Test it with a user who has one click, a gap of exactly 30 minutes, and two clicks in the same second.",
+    redFlags: "Cutting time into fixed 30-minute blocks, which splits a session that crosses a border; forgetting PARTITION BY, so one user's clicks end another user's session; a self-join that compares every pair of clicks on a large table.",
+    followUp: "Clicks can arrive an hour late, and the table is loaded every 15 minutes. How do you update the sessions without reading everything again?",
+    sql: {
+      setup: `CREATE TABLE clicks (user_id INTEGER, clicked_at INTEGER);
+INSERT INTO clicks VALUES
+  (1, 0), (1, 600), (1, 2400), (1, 4300), (1, 4300),
+  (2, 100), (2, 5000);`,
+      query: `WITH gaps AS (
+  SELECT user_id, clicked_at,
+    LAG(clicked_at) OVER (PARTITION BY user_id ORDER BY clicked_at) AS previous
+  FROM clicks
+),
+numbered AS (
+  SELECT user_id, clicked_at,
+    SUM(CASE WHEN previous IS NULL OR clicked_at - previous > 1800 THEN 1 ELSE 0 END)
+      OVER (PARTITION BY user_id ORDER BY clicked_at) AS session_no
+  FROM gaps
+)
+SELECT user_id, session_no, MIN(clicked_at) AS started, MAX(clicked_at) AS ended, COUNT(*) AS clicks
+FROM numbered
+GROUP BY user_id, session_no
+ORDER BY user_id, session_no;`,
+      result: `user_id | session_no | started | ended | clicks
+1 | 1 | 0 | 2400 | 3
+1 | 2 | 4300 | 4300 | 2
+2 | 1 | 100 | 100 | 1
+2 | 2 | 5000 | 5000 | 1`
+    }
+  },
+  {
+    id: "qb_33",
+    category: "SQL & Data Wrangling",
+    company: "Any enterprise team",
+    level: "Entry / Mid",
+    title: "SQL: The revenue that doubled after a join",
+    prompt: "A dashboard joins orders to payments and to parcels, then sums the payments. Finance says that the total is too high. Find out why, and write a query with the right paid amount and number of parcels for each order.",
+    modelAnswer: "1. Look at one order that you can check by hand. Order 1 has two payments and three parcels. Joining both gives 2 x 3 = 6 rows, so each payment is counted three times.\n2. Name the cause: both tables have many rows per order and nothing to do with each other. This is often called a fan-out.\n3. Bring each side down to one row per order first, in its own subquery, and join those.\n4. Use LEFT JOIN and COALESCE, so an order without a payment or a parcel stays in the result with 0.\n5. Prove it: the sum over all orders must equal SELECT SUM(amount) FROM payments. Keep that comparison as a test that runs every day.",
+    redFlags: "Adding DISTINCT to the sum, which looks right until two payments have the same amount; dividing by the number of parcels; an inner join that quietly drops unpaid orders.",
+    followUp: "Two payments of an order really are for the same amount. Show why SUM(DISTINCT amount) gives a wrong total.",
+    sql: {
+      setup: `CREATE TABLE orders (order_id INTEGER);
+CREATE TABLE payments (order_id INTEGER, amount INTEGER);
+CREATE TABLE parcels (order_id INTEGER, parcel_no INTEGER);
+INSERT INTO orders VALUES (1), (2), (3);
+INSERT INTO payments VALUES (1, 60), (1, 40), (2, 25);
+INSERT INTO parcels VALUES (1, 1), (1, 2), (1, 3), (2, 1);`,
+      query: `SELECT o.order_id, COALESCE(p.paid, 0) AS paid, COALESCE(c.parcels, 0) AS parcels
+FROM orders o
+LEFT JOIN (
+  SELECT order_id, SUM(amount) AS paid FROM payments GROUP BY order_id
+) p ON p.order_id = o.order_id
+LEFT JOIN (
+  SELECT order_id, COUNT(*) AS parcels FROM parcels GROUP BY order_id
+) c ON c.order_id = o.order_id
+ORDER BY o.order_id;`,
+      result: `order_id | paid | parcels
+1 | 100 | 3
+2 | 25 | 1
+3 | 0 | 0`
+    }
+  },
+  {
+    id: "qb_34",
+    category: "SQL & Data Wrangling",
+    company: "Any enterprise team",
+    level: "Entry / Mid",
+    title: "SQL: The NOT IN that returns nothing",
+    prompt: "To find customers without an open ticket, a colleague wrote: SELECT name FROM customers WHERE customer_id NOT IN (SELECT customer_id FROM tickets). It worked last week. Today it returns no rows at all. What happened, and how do you fix it?",
+    modelAnswer: "1. Look at the subquery first. One ticket came in without a customer, so its customer_id is NULL.\n2. Explain the rule: a comparison with NULL is neither true nor false, but unknown. NOT IN must be true against every value in the list, and against the NULL it is unknown, so no row passes.\n3. Use NOT EXISTS. It asks whether a matching row exists, and a NULL never matches, so the other rows are judged correctly.\n4. Filtering with WHERE customer_id IS NOT NULL inside the subquery works too, but the next person may leave it out again.\n5. Fix the source as well: ask why a ticket can have no customer, and either make the column NOT NULL or report those tickets.",
+    redFlags: "Rerunning the job or blaming the database; changing it to IN by mistake; fixing the query without asking where the NULL came from.",
+    followUp: "Rewrite it as a LEFT JOIN. Which column do you test for NULL, and what goes wrong if you pick another one?",
+    sql: {
+      setup: `CREATE TABLE customers (customer_id INTEGER, name VARCHAR(20));
+CREATE TABLE tickets (ticket_id INTEGER, customer_id INTEGER);
+INSERT INTO customers VALUES (1, 'Harbor Freight'), (2, 'North Clinic'), (3, 'Delta Mills');
+INSERT INTO tickets VALUES (10, 1), (11, NULL);`,
+      query: `SELECT c.name
+FROM customers c
+WHERE NOT EXISTS (
+  SELECT 1 FROM tickets t WHERE t.customer_id = c.customer_id
+)
+ORDER BY c.customer_id;`,
+      result: `name
+North Clinic
+Delta Mills`
+    }
+  },
+  {
+    id: "qb_35",
+    category: "SQL & Data Wrangling",
+    company: "Databricks / Snowflake style",
+    level: "Entry / Mid",
+    title: "SQL: A running balance with two bookings on one day",
+    prompt: "A finance team wants the balance of each account after every booking. Two bookings can have the same date. Write the query, and explain why the simplest version shows the same balance twice.",
+    modelAnswer: "1. The simple version is SUM(amount) OVER (PARTITION BY account ORDER BY booked_on). With an ORDER BY and no frame, SQL uses RANGE, which takes in all rows with the same date. Both bookings of 5 March then show the balance after both.\n2. Write the frame out: ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW adds one row at a time.\n3. Add booking_id to the ORDER BY. Without it, the order of two bookings on one day is up to the database and can change between runs.\n4. Check it: the last balance of an account must equal the plain sum of its bookings.\n5. Ask what the customer wants to see. If it is one balance per day, add the bookings up per day first.",
+    redFlags: "Not noticing the equal balances; a self-join that adds all earlier rows and gets slow on a large ledger; ordering by date alone and calling the result stable.",
+    followUp: "A booking for last month arrives today. Which rows change, and would you still store the balances?",
+    sql: {
+      setup: `CREATE TABLE bookings (
+  booking_id INTEGER, account VARCHAR(10), booked_on VARCHAR(10), amount INTEGER
+);
+INSERT INTO bookings VALUES
+  (1, 'A', '2026-03-01', 100),
+  (2, 'A', '2026-03-05', -30),
+  (3, 'A', '2026-03-05', 50),
+  (4, 'B', '2026-03-02', 20),
+  (5, 'A', '2026-03-09', -10);`,
+      query: `SELECT account, booking_id, booked_on, amount,
+  SUM(amount) OVER (
+    PARTITION BY account ORDER BY booked_on, booking_id
+    ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+  ) AS balance
+FROM bookings
+ORDER BY account, booked_on, booking_id;`,
+      result: `account | booking_id | booked_on | amount | balance
+A | 1 | 2026-03-01 | 100 | 100
+A | 2 | 2026-03-05 | -30 | 70
+A | 3 | 2026-03-05 | 50 | 120
+A | 5 | 2026-03-09 | -10 | 110
+B | 4 | 2026-03-02 | 20 | 20`
+    }
+  },
+  {
+    id: "qb_36",
+    category: "SQL & Data Wrangling",
+    company: "Databricks / Snowflake style",
+    level: "Mid / Senior",
+    title: "SQL: Read the plan of a slow lookup",
+    prompt: "A support screen loads the orders of one customer since June. It takes about 40 ms on a test copy with 400,000 rows, and the live table has a hundred times as many. Read the plan, say what the database does, and suggest a fix.",
+    modelAnswer: "1. Read the plan from the innermost line. Seq Scan means that PostgreSQL reads the whole table. Rows Removed by Filter says that it threw away 399,953 rows to keep 47.\n2. Compare the estimate (rows=47) with the actual rows (47). They agree, so the statistics are fine and ANALYZE will not help. The database just has no better way to find the rows.\n3. Add an index with the column that is compared with = first and the range column second: (customer_id, created_at). All matching rows then sit next to each other in the index.\n4. Run it again and compare. The new plan uses the index, and both conditions are in Index Cond, not in a filter after it.\n5. Name the price: each insert now also writes to the index, and it takes space. On a live system, build it with CREATE INDEX CONCURRENTLY, so writes are not blocked.",
+    redFlags: "Suggesting a bigger server before reading the plan; an index on created_at alone, which still reads every customer since June; reading only the cost numbers, which are estimates and not milliseconds.",
+    followUp: "With the index on (created_at, customer_id), the plan also shows both conditions in Index Cond, but the lookup is slower. Why?",
+    sql: {
+      dialect: "PostgreSQL",
+      setup: `CREATE TABLE orders (
+  order_id INTEGER PRIMARY KEY, customer_id INTEGER, created_at DATE, total INTEGER
+);
+INSERT INTO orders
+SELECT n, n % 5000, DATE '2025-01-01' + n % 365, n % 90 + 10
+FROM generate_series(1, 400000) AS n;
+ANALYZE orders;
+
+EXPLAIN ANALYZE
+SELECT order_id, total FROM orders
+WHERE customer_id = 42 AND created_at >= DATE '2025-06-01';`,
+      plan: `Seq Scan on orders  (cost=0.00..8163.00 rows=47 width=8) (actual time=0.652..34.503 rows=47.00 loops=1)
+  Filter: ((created_at >= '2025-06-01'::date) AND (customer_id = 42))
+  Rows Removed by Filter: 399953
+Planning Time: 0.303 ms
+Execution Time: 36.931 ms`,
+      query: `CREATE INDEX orders_customer_created ON orders (customer_id, created_at);`,
+      result: `Bitmap Heap Scan on orders  (cost=4.90..172.82 rows=47 width=8) (actual time=0.078..0.155 rows=47.00 loops=1)
+  Recheck Cond: ((customer_id = 42) AND (created_at >= '2025-06-01'::date))
+  Heap Blocks: exact=47
+  ->  Bitmap Index Scan on orders_customer_created  (cost=0.00..4.89 rows=47 width=0) (actual time=0.046..0.046 rows=47.00 loops=1)
+        Index Cond: ((customer_id = 42) AND (created_at >= '2025-06-01'::date))
+        Index Searches: 1
+Planning Time: 4.376 ms
+Execution Time: 0.204 ms`
+    }
   }
 ];

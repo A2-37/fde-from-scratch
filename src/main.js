@@ -1427,6 +1427,8 @@ function updateQuestionResults() {
   updateResultStatus('qStatus', list.length, 'question');
 }
 
+const codeBlock = (text) => `<pre class="q-code" tabindex="0"><code>${esc(text)}</code></pre>`;
+
 function questionListHtml(list = filteredQuestions()) {
   const matches = searchMatcher(state.qSearch);
   if (!list.length) return `<div class="empty card">${icon('search', 'icon-lg')}<p class="mt-8">No questions match. Try a broader term, another category or any level.</p></div>`;
@@ -1445,7 +1447,9 @@ function questionListHtml(list = filteredQuestions()) {
       </summary>
       <div class="q-body">
         <div class="q-prompt">${esc(q.prompt)}</div>
+        ${q.sql ? `<div class="q-section"><h4>Sample data${q.sql.dialect ? ` · ${esc(q.sql.dialect)}` : ''}</h4>${codeBlock(q.sql.setup)}${q.sql.plan ? codeBlock(q.sql.plan) : ''}</div>` : ''}
         <div class="q-section"><h4 style="color:var(--accent)">Model answer</h4><div class="q-answer">${(q.modelAnswer || '').split('\n').filter(Boolean).map((l) => `<p>${esc(l)}</p>`).join('')}</div></div>
+        ${q.sql ? `<div class="q-section"><h4 style="color:var(--accent)">Query and result</h4>${codeBlock(q.sql.query)}${codeBlock(q.sql.result)}</div>` : ''}
         <div class="q-section"><h4 style="color:var(--red)">Red flags</h4><p style="font-size:15px">${esc(q.redFlags)}</p></div>
         <div class="q-section"><h4 style="color:var(--amber)">Follow-up probe</h4><p style="font-size:15px">${esc(q.followUp)}</p></div>
         <div class="q-foot"><span class="dim mono" style="font-size:12px">+${XP.practiced} XP when practiced</span>
