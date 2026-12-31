@@ -80,6 +80,29 @@ test('field simulator runs to a graded debrief', async ({ page }) => {
   expect(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('fde_sims'))).length)).toBe(1);
 });
 
+test('a poor debrief goes through the choices and claims no skills', async ({ page }) => {
+  await page.goto('#/labs/simulator/sim_airgap_bank');
+  const picked = [];
+  for (const n of [0, 1, 1]) {
+    const choice = page.locator('[data-action="sim-pick"]').nth(n);
+    picked.push(await choice.locator('span').last().textContent());
+    await choice.click();
+    await page.click('[data-action="sim-next"]');
+  }
+  await expect(page.locator('.grade')).toHaveText('D');
+  const recap = page.getByRole('region', { name: 'Your choices' }).getByRole('listitem');
+  await expect(recap).toHaveCount(3);
+  for (const [i, text] of picked.entries()) await expect(recap.nth(i)).toContainText(text);
+  await expect(recap.first()).toContainText('The New Policy · Costly call');
+  await expect(recap.first()).toContainText('you have taught the security team that your project routes around them');
+  await expect(page.locator('#app')).toContainText('Skills this mission tests');
+  await expect(page.locator('#app')).not.toContainText(/demonstrated/i);
+
+  await page.getByRole('button', { name: 'Run again' }).click();
+  await page.locator('[data-action="sim-pick"]').nth(1).click();
+  await expect(page.locator('.feedback')).toHaveCount(1);
+});
+
 test('the scope-creep simulation loads by deep link', async ({ page }) => {
   await page.goto('#/labs/simulator/sim_scope_creep');
   await expect(page.locator('h1')).toContainText('Scope Ambush');
