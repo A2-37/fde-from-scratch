@@ -82,3 +82,49 @@ test('a restore that the browser cannot save keeps the old progress', async ({ p
   await expect(page.locator('.toast')).toContainText('Nothing was changed');
   expect(await saved(page)).toEqual(progress);
 });
+
+test('a save that failed is in the backup, but does not come back after a reset or a restore', async ({ page }) => {
+  await seedProgress(page, progress);
+  await page.goto('#/journey');
+  await page.evaluate(() => {
+    const set = Storage.prototype.setItem;
+    window.full = false;
+    Storage.prototype.setItem = function (key, value) {
+      if (window.full && key === 'fde_stories') throw new DOMException('full', 'QuotaExceededError');
+      return set.call(this, key, value);
+    };
+  });
+  const goTo = (hash) => page.evaluate((h) => { location.hash = h; }, hash); // a reload would forget the failed save
+  const notice = page.locator('#saveNotice');
+  const failToSave = async () => {
+    await page.evaluate(() => { window.full = true; });
+    await goTo('#/labs/stories');
+    await page.fill('textarea[data-story="s1:task"]', 'Never saved');
+    await expect(notice).toContainText('not saving');
+    await goTo('#/journey');
+  };
+  const saveSomethingElse = async () => {
+    await page.evaluate(() => { window.full = false; });
+    await goTo('#/library');
+    await page.locator('[data-action="toggle-resource"]').first().click();
+    await expect.poll(async () => (await saved(page)).fde_resources).toBeTruthy();
+  };
+  page.on('dialog', (d) => d.accept());
+
+  await failToSave();
+  const [file] = await Promise.all([page.waitForEvent('download'), data(page).getByRole('button', { name: 'Download backup' }).click()]);
+  expect(JSON.parse(await readFile(await file.path(), 'utf8')).progress.fde_stories.s1.task).toBe('Never saved');
+  await data(page).getByRole('button', { name: 'Reset progress' }).click();
+  await expect(notice).toBeEmpty();
+  await saveSomethingElse();
+  expect((await saved(page)).fde_stories).toBeUndefined();
+
+  await failToSave();
+  await page.evaluate(() => { window.full = false; });
+  const backup = JSON.stringify({ app: 'fde-from-scratch', version: 1, progress });
+  await page.locator('#restoreFile').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(backup) });
+  await expect(page.locator('.toast').last()).toContainText('Progress restored');
+  await expect(notice).toBeEmpty();
+  await saveSomethingElse();
+  expect((await saved(page)).fde_stories).toEqual(progress.fde_stories);
+});
