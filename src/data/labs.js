@@ -20,7 +20,8 @@ export const portfolioProjects = [
     ],
     stretch: ['Add a shareable URL for any filtered view.', 'Time yourself — repeat until you can do it in under 4 hours.'],
     proof: 'Repo + a 2-minute screen recording of the demo.',
-    resources: ['r-fastapi', 'r-docker', 'r-missing']
+    resources: ['r-fastapi', 'r-docker', 'r-missing'],
+    starter: 'starter/p-explorer'
   },
   {
     id: 'p-ingest',
@@ -38,7 +39,8 @@ export const portfolioProjects = [
     ],
     stretch: ['Add a fourth source mid-project without changing existing code paths.', 'Explain the indexing choice with an EXPLAIN plan.'],
     proof: 'Repo + the generated quality report + a one-page design note.',
-    resources: ['r-polars', 'r-luke', 'r-pgexplain', 'r-fde-book']
+    resources: ['r-polars', 'r-luke', 'r-pgexplain', 'r-fde-book'],
+    starter: 'starter/p-ingest'
   },
   {
     id: 'p-sso',
@@ -206,19 +208,114 @@ export const decompRubric = [
   { id: 'r6', text: 'Adapted cleanly when a new constraint appeared.' }
 ];
 
+// What a strong answer covers. A prompt has either an outline or a reference to a question or case
+// with a worked answer. The drill shows it only after the learner marks it complete.
+export const outlineParts = [
+  { id: 'operator', label: 'Operator and metric' },
+  { id: 'entities', label: 'Entities' },
+  { id: 'source', label: 'The ugliest data source' },
+  { id: 'workflow', label: 'First workflow' },
+  { id: 'failures', label: 'Failure modes' },
+  { id: 'twist', label: 'What the twist changes' }
+];
+
 export const decompPrompts = [
-  { id: 'd1', domain: 'Logistics', level: 'Start', title: 'Port congestion', prompt: 'A seaport has 35 ships waiting offshore, a 98%-full container yard and 6-hour truck queues. Design software that relieves the bottleneck.', twist: 'Customs now holds 15% of containers for inspection with 24 hours\' notice.' },
-  { id: 'd2', domain: 'Healthcare', level: 'Start', title: 'Hospital bed allocation', prompt: 'A 12-hospital network wants to cut emergency-room boarding time by moving patients to beds across the network faster.', twist: 'Two hospitals use a different EHR that only exports nightly.' },
-  { id: 'd3', domain: 'Airline', level: 'Core', title: 'Weather disruption rebooking', prompt: 'A storm cancels 400 flights. Rebook 40,000 passengers while respecting crew duty limits and aircraft maintenance windows.', twist: 'A crew union rule changes the maximum duty period mid-incident.' },
-  { id: 'd4', domain: 'Financial services', level: 'Core', title: 'Card fraud triage', prompt: 'A bank\'s fraud team reviews 8,000 flagged transactions a day by hand. Help them clear the queue faster without missing real fraud.', twist: 'Regulators require an explanation for every declined transaction.' },
-  { id: 'd5', domain: 'Manufacturing', level: 'Core', title: 'Supplier risk', prompt: 'An automaker with 45 plants wants early warning when a tier-2 supplier problem will stop a production line.', twist: 'Supplier data lives in three separate SAP instances with different part numbers.' },
-  { id: 'd6', domain: 'Public sector', level: 'Core', title: 'Vaccine cold chain', prompt: 'Distribute vaccines to 5,000 clinics with refrigeration constraints, appointment scheduling and spoilage tracking.', twist: 'A third of clinics have intermittent connectivity.' },
-  { id: 'd7', domain: 'Energy', level: 'Deep', title: 'Grid outage restoration', prompt: 'A utility needs to dispatch repair crews after a wildfire knocks out 120 substations, prioritizing critical customers like hospitals.', twist: 'Field crews work offline for up to 8 hours at a time.' },
-  { id: 'd8', domain: 'Retail', level: 'Start', title: 'Out-of-stock prevention', prompt: 'A grocery chain loses 4% of sales to empty shelves. Help store managers fix it before customers notice.', twist: 'Point-of-sale data arrives 6 hours late in a third of stores.' },
-  { id: 'd9', domain: 'Insurance', level: 'Core', title: 'Catastrophe claims surge', prompt: 'After a hurricane, an insurer receives 60,000 claims in a week. Help adjusters prioritize and settle them fairly.', twist: 'The CEO wants an AI model to auto-approve small claims by Friday.' },
-  { id: 'd10', domain: 'Defense', level: 'Deep', title: 'Maintenance readiness', prompt: 'An air wing needs to know which aircraft will be mission-ready next week given parts, technicians and inspection schedules.', twist: 'The system must run fully air-gapped on a single rack.' },
-  { id: 'd11', domain: 'Telecom', level: 'Core', title: 'Network incident correlation', prompt: 'A carrier\'s NOC sees 50,000 alarms an hour during an outage. Help operators find the root cause in minutes, not hours.', twist: 'Alarm formats differ by equipment vendor and change with firmware upgrades.' },
-  { id: 'd12', domain: 'Pharma', level: 'Deep', title: 'Clinical trial site selection', prompt: 'A pharma company wants to pick trial sites that will actually enroll patients on time.', twist: 'Patient-level data cannot leave each hospital\'s environment.' }
+  { id: 'd1', domain: 'Logistics', level: 'Start', title: 'Port congestion', prompt: 'A seaport has 35 ships waiting offshore, a 98%-full container yard and 6-hour truck queues. Design software that relieves the bottleneck.', twist: 'Customs now holds 15% of containers for inspection with 24 hours\' notice.', reference: { question: 'qb_1' } },
+  { id: 'd2', domain: 'Healthcare', level: 'Start', title: 'Hospital bed allocation', prompt: 'A 12-hospital network wants to cut emergency-room boarding time by moving patients to beds across the network faster.', twist: 'Two hospitals use a different EHR that only exports nightly.', reference: { caseStudy: 'cs_hospital_bed_coordination' } },
+  { id: 'd3', domain: 'Airline', level: 'Core', title: 'Weather disruption rebooking', prompt: 'A storm cancels 400 flights. Rebook 40,000 passengers while respecting crew duty limits and aircraft maintenance windows.', twist: 'A crew union rule changes the maximum duty period mid-incident.',
+    outline: {
+      operator: 'The duty manager in the operations center, who decides which passengers move first. Metrics: passengers with a confirmed new seat after 6 hours, and nights spent stranded.',
+      entities: 'Passenger, Booking (a group that travels together), Flight, Seat, Aircraft, CrewPairing with its duty clock, MaintenanceWindow, RebookingOffer.',
+      source: 'Crew duty times. They sit in a separate rostering system, are corrected by phone during a storm, and decide whether a new flight can leave at all.',
+      workflow: 'First list the flights that can really operate: aircraft, legal crew and a slot. Then offer seats by priority, such as missed connections, families and medical needs. The duty manager approves in batches, and passengers accept or change the offer on their phone.',
+      failures: [
+        'Two passengers accept the last seat at once. Hold a seat for some minutes with every offer.',
+        'A flight in the plan is cancelled too. Recompute only the bookings it touches, not all 40,000.',
+        'The best plan on paper splits families. Treat a booking as one unit unless the people agree.'
+      ],
+      twist: 'Keep duty limits as dated rules in a table, not in code. When the rule changes, check every planned crew again and show which flights lost theirs. Offers that were already accepted stay, unless their flight can no longer leave.'
+    } },
+  { id: 'd4', domain: 'Financial services', level: 'Core', title: 'Card fraud triage', prompt: 'A bank\'s fraud team reviews 8,000 flagged transactions a day by hand. Help them clear the queue faster without missing real fraud.', twist: 'Regulators require an explanation for every declined transaction.', reference: { caseStudy: 'cs_fraud_aml' } },
+  { id: 'd5', domain: 'Manufacturing', level: 'Core', title: 'Supplier risk', prompt: 'An automaker with 45 plants wants early warning when a tier-2 supplier problem will stop a production line.', twist: 'Supplier data lives in three separate SAP instances with different part numbers.',
+    outline: {
+      operator: 'The buyer who can order from someone else or move stock between plants. Metrics: days of warning before a line would stop, and the share of warnings that were right.',
+      entities: 'Supplier with its tier, Part, BillOfMaterials, Plant, ProductionLine, StockLevel, PurchaseOrder, RiskSignal, Mitigation.',
+      source: 'The link from tier-2 to tier-1. The automaker buys from tier-1 and often does not know who supplies them. Start with the 50 parts that would stop the most lines, and ask those tier-1 suppliers.',
+      workflow: 'A daily list of parts with days of cover left, sorted by the lines that would stop. The buyer opens one, sees the signals behind it, such as late deliveries or a fire at a site, and records what they did.',
+      failures: [
+        'Too many false alarms, so nobody reads the list. Start with days of cover, which is a fact, before any prediction.',
+        'Stock counts are wrong. Show the date of the last count next to the number.',
+        'One supplier appears under three names. Keep a match table that a person confirms.'
+      ],
+      twist: 'Build a cross-reference table: one internal part ID, and the number each SAP instance uses for it. Match on drawing number and supplier part number first, then let engineers confirm the rest. Show unmatched parts as a gap instead of hiding them.'
+    } },
+  { id: 'd6', domain: 'Public sector', level: 'Core', title: 'Vaccine cold chain', prompt: 'Distribute vaccines to 5,000 clinics with refrigeration constraints, appointment scheduling and spoilage tracking.', twist: 'A third of clinics have intermittent connectivity.',
+    outline: {
+      operator: 'The regional logistics officer who decides where the next shipment goes. Metrics: doses given per dose shipped, and doses lost to temperature.',
+      entities: 'Clinic with its fridge capacity, VaccineLot with expiry and temperature limits, Shipment, TemperatureReading, Appointment, StockCount, Spoilage.',
+      source: 'Stock counts from small clinics, often on paper or in a spreadsheet by email, with days between them.',
+      workflow: 'Each week, propose shipments from booked appointments, current stock and fridge space. The officer adjusts and approves. The clinic scans the lot on arrival, and the temperature log of the trip decides whether it may be used.',
+      failures: [
+        'A fridge fails at night. Alarm someone nearby by text message, not only a dashboard.',
+        'A clinic orders more than it can use. Compare with doses given, not with doses asked for.',
+        'A recall. Every dose must be traceable from lot to clinic to appointment.'
+      ],
+      twist: 'The clinic app must do everything offline: receive, count, give and discard. Each action gets an ID on the device and syncs later, so nothing counts twice. The officer sees how old each clinic\'s data is, and shipments never wait for a sync.'
+    } },
+  { id: 'd7', domain: 'Energy', level: 'Deep', title: 'Grid outage restoration', prompt: 'A utility needs to dispatch repair crews after a wildfire knocks out 120 substations, prioritizing critical customers like hospitals.', twist: 'Field crews work offline for up to 8 hours at a time.',
+    outline: {
+      operator: 'The dispatcher who assigns crews. Metrics: customers without power weighted by how critical they are, and time until hospitals and water pumps are back.',
+      entities: 'Substation, Feeder, Customer with priority and backup power, DamageReport, Crew with skills and equipment, Job, SafetyClearance, Road.',
+      source: 'Damage reports. They come by radio, photo and phone, often describe the same place twice, and name places that are not in the grid model.',
+      workflow: 'Work out which repairs bring back the most critical load, given the order in which the grid can be switched on. Propose the next job for each crew, with its parts and a safe route. The dispatcher confirms, and nobody touches a line without a recorded clearance.',
+      failures: [
+        'A crew is sent to a line that is live. Clearance is a hard stop, not a warning.',
+        'A hospital\'s backup power runs out sooner than planned. Track hours of fuel left as part of the priority.',
+        'The fire moves. Close areas on the map and pull back jobs inside them.'
+      ],
+      twist: 'Give each crew its next few jobs, maps and drawings before they leave, so they can work a whole shift offline. Changes they make are stored with a time and synced later. If the dispatcher moved the job meanwhile, the crew\'s report of finished work wins, and a person settles the rest. Safety clearance goes over radio, never through sync.'
+    } },
+  { id: 'd8', domain: 'Retail', level: 'Start', title: 'Out-of-stock prevention', prompt: 'A grocery chain loses 4% of sales to empty shelves. Help store managers fix it before customers notice.', twist: 'Point-of-sale data arrives 6 hours late in a third of stores.', reference: { question: 'qb_7' } },
+  { id: 'd9', domain: 'Insurance', level: 'Core', title: 'Catastrophe claims surge', prompt: 'After a hurricane, an insurer receives 60,000 claims in a week. Help adjusters prioritize and settle them fairly.', twist: 'The CEO wants an AI model to auto-approve small claims by Friday.', reference: { question: 'qb_8' } },
+  { id: 'd10', domain: 'Defense', level: 'Deep', title: 'Maintenance readiness', prompt: 'An air wing needs to know which aircraft will be mission-ready next week given parts, technicians and inspection schedules.', twist: 'The system must run fully air-gapped on a single rack.',
+    outline: {
+      operator: 'The maintenance officer who plans next week\'s flights. Metrics: how often an aircraft that was called ready really flew, and hours lost waiting for parts.',
+      entities: 'Aircraft by tail number, Inspection with its due hours, Fault, Part with stock and lead time, Technician with qualifications, WorkOrder, Sortie.',
+      source: 'Fault write-ups. They are free text with abbreviations, and the same fault is described in many ways.',
+      workflow: 'For each aircraft, show ready, not ready, or ready if, with the one thing that is missing: a part, an inspection or a qualified technician. The officer changes the order of work and sees what that does to next week.',
+      failures: [
+        'A part is in stock but reserved for another aircraft. Count what is free, not what is there.',
+        'Flying more hours brings an inspection forward. Recompute due dates from the flight plan.',
+        'Pressure to report a high number. Show the reason for each status, so it can be checked.'
+      ],
+      twist: 'Everything has to fit on one rack: one database, a small web app and nightly backups to removable media, with no cloud service or hosted model. Updates come in as signed packages that are scanned and approved. Size it for the wing\'s data, and plan which feature is dropped first if memory runs short.'
+    } },
+  { id: 'd11', domain: 'Telecom', level: 'Core', title: 'Network incident correlation', prompt: 'A carrier\'s NOC sees 50,000 alarms an hour during an outage. Help operators find the root cause in minutes, not hours.', twist: 'Alarm formats differ by equipment vendor and change with firmware upgrades.',
+    outline: {
+      operator: 'The operator in the network operations center who opens and assigns incidents. Metrics: minutes until the root cause is named, and alarms per incident.',
+      entities: 'NetworkElement, Link, Service, Alarm, Incident, Change, Ticket. The topology, meaning what depends on what, matters most.',
+      source: 'The topology itself. The inventory is usually out of date, so compare it with what the network reports about its neighbors.',
+      workflow: 'Remove repeats, group alarms that are close in time and connected in the topology, and point to the element that would explain most of them. The operator sees one incident instead of thousands of alarms, with recent changes next to it, and can split or merge groups.',
+      failures: [
+        'The monitoring link is down as well, so silence looks healthy. Alarm on missing signals too.',
+        'A wrong grouping hides a second outage. Keep every alarm one click away.',
+        'The system falls behind at 50,000 an hour. Drop repeats first, before the expensive steps.'
+      ],
+      twist: 'Translate each vendor\'s format into one internal alarm at the edge, with a small adapter per vendor and firmware version. Keep the original text. If a message does not fit, show it as unknown and count it, so a firmware upgrade is noticed the same day and no alarm is lost.'
+    } },
+  { id: 'd12', domain: 'Pharma', level: 'Deep', title: 'Clinical trial site selection', prompt: 'A pharma company wants to pick trial sites that will actually enroll patients on time.', twist: 'Patient-level data cannot leave each hospital\'s environment.',
+    outline: {
+      operator: 'The trial operations lead who picks the sites. Metrics: patients enrolled by the planned date, and sites that enroll nobody.',
+      entities: 'Trial, EligibilityCriterion, Site, Investigator, PatientCount (never a patient), CompetingTrial, StartupStep, Enrollment.',
+      source: 'What sites say they can enroll. Estimates in questionnaires are usually too high, so compare them with what the same site did in earlier trials.',
+      workflow: 'Turn the criteria into a query, get a count of matching patients per site, and rank sites by likely enrollment after competing trials and start-up time. The lead sees why a site ranks where it does and adjusts the list with the medical team.',
+      failures: [
+        'One strict criterion removes most patients. Show the count after each criterion, so the team can discuss it.',
+        'Hospitals code the same illness differently. Agree on the codes with each site before you trust its count.',
+        'The ranking always favors large hospitals. Check who is left out, because the results must apply to them too.'
+      ],
+      twist: 'Send the query to the hospitals, not the data to you. Each hospital runs it inside its own environment and returns only a count. Hide small counts, such as below 10, so nobody can be recognized. You need a common data model, a review of every query, and patience with hospitals that answer by hand.'
+    } }
 ];
 
 /* --------------------------------------------------------------------------

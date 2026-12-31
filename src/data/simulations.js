@@ -16,13 +16,13 @@ export const simulations = [
         options: [
           {
             id: "opt_1a",
-            text: "Accept the sponsor's offer. The policy is new, the pilot was approved under the old rules, and an executive exception is the fastest path to the demo.",
+            text: "Accept the sponsor's offer. The policy is new, the pilot was approved under the old rules, and an executive exception is the fastest path to a demo that the bank itself wants to see.",
             impact: { trust: -25, integrity: -20, velocity: 5 },
             feedback: "You might get the exception, but you have taught the security team that your project routes around them. Every later approval, including the production one, gets harder and slower."
           },
           {
             id: "opt_1b",
-            text: "Accept the policy and ask the security team which approved media-transfer process they use. Propose bringing in signed container images, an offline package mirror, an SBOM, and published checksums so they can verify each artifact before it is imported.",
+            text: "Accept the policy. Ask which media-transfer process they approve, and bring signed images, an offline mirror, an SBOM and checksums that they can verify.",
             impact: { trust: 30, integrity: 25, velocity: 15 },
             feedback: "You work inside their control instead of against it and make verification easy for them. Security teams tend to move faster when they get the evidence they need without having to ask for it."
           },
@@ -41,13 +41,13 @@ export const simulations = [
         options: [
           {
             id: "opt_2a",
-            text: "Rebuild the agent against a RHEL 8-compatible toolchain (for example, in a UBI 8 build container), add the missing font package to the offline mirror, run the smoke tests, and send the new artifacts through the same verification process.",
+            text: "Rebuild the agent for RHEL 8 (for example in a UBI 8 container), add the font package to the mirror, test, and send both through the same verification.",
             impact: { trust: 25, integrity: 30, velocity: 20 },
             feedback: "You fix the root cause by targeting the platform you actually run on, and you keep the chain of custody intact. A second pass through verification costs a few hours, and you planned for it."
           },
           {
             id: "opt_2b",
-            text: "Copy a newer glibc into the agent's directory and point LD_LIBRARY_PATH at it, so you don't need to rebuild or wait for another review.",
+            text: "Copy a newer glibc into the agent's directory and point LD_LIBRARY_PATH at it. The system library stays as it is, and you don't need to rebuild or wait for another review.",
             impact: { trust: -20, integrity: -30, velocity: 10 },
             feedback: "Mixing glibc versions on one host is fragile and can crash in subtle ways. It also puts an unreviewed system library on a hardened server, which the security team will rightly treat as a policy violation."
           },
@@ -66,7 +66,7 @@ export const simulations = [
         options: [
           {
             id: "opt_3a",
-            text: "Show them the merge log: each merge records the matching features, scores, thresholds, and rule version. Re-run a sample with a fixed seed to show identical output, and invite them to write their own verification query against the log.",
+            text: "Show the merge log with the features, scores and rule version of each merge. Re-run a sample to show identical output, and invite them to query the log.",
             impact: { trust: 35, integrity: 30, velocity: 15 },
             feedback: "Reproducibility and per-decision explanations are what auditors need. Letting the architect check them directly turns a skeptic into someone who can vouch for the system."
           },
@@ -78,7 +78,7 @@ export const simulations = [
           },
           {
             id: "opt_3c",
-            text: "Agree it's important, ask to focus on the demo tonight, and promise a full methodology document the week after go-live.",
+            text: "Agree it's important, but ask to focus on the demo tonight. Promise a full methodology document with worked examples for the week after go-live, when there is time to do it properly.",
             impact: { trust: -5, integrity: 5, velocity: 10 },
             feedback: "It's reasonable but leaves the main objection unanswered until after the decision. If you already have the evidence, showing it now costs less than asking them to trust you."
           }
@@ -87,7 +87,7 @@ export const simulations = [
     ],
     debrief: {
       lesson: "Treat a client's constraints as part of the requirements, not as obstacles. When security or compliance objects, give them evidence they can check themselves instead of looking for a way around them.",
-      coreSkillsDemonstrated: [
+      coreSkills: [
         "Offline artifact delivery with signatures, SBOMs, and checksums",
         "Diagnosing ABI and glibc compatibility on hardened Linux hosts",
         "Making entity-resolution decisions reproducible and auditable",
@@ -138,13 +138,13 @@ export const simulations = [
         options: [
           {
             id: "opt_lb2a",
-            text: "Filter empty-key events out of the profile join and send them to a separate guest-scoring query keyed on session and device ID, with its own checkpoint. Restart the main query from its existing checkpoint after confirming the change keeps the stateful operators compatible.",
+            text: "Send events with an empty key to their own guest-scoring query and checkpoint. Restart the main query from its checkpoint once you know that the change is compatible.",
             impact: { trust: 30, integrity: 35, velocity: 25 },
             feedback: "You fix the cause instead of spreading the symptom around. Guest orders are still scored, the main query keeps its state, and the backlog clears once the hot partition is gone."
           },
           {
             id: "opt_lb2b",
-            text: "Raise spark.sql.shuffle.partitions from 200 to 1,600 and restart, so the load is spread across more tasks.",
+            text: "Raise spark.sql.shuffle.partitions from 200 to 1,600 and restart, so the load is spread across more tasks. It is one setting, needs no code change, and is easy to undo later.",
             impact: { trust: -5, integrity: -10, velocity: -15 },
             feedback: "Every row with the same key still lands in one partition, so more partitions don't split a single hot key. For stateful streaming queries, the partition count is also fixed by the checkpoint, so the change won't take effect without starting a new one."
           },
@@ -169,13 +169,13 @@ export const simulations = [
           },
           {
             id: "opt_lb3b",
-            text: "Run a blameless review: timeline, how the skew happened, why scaling up wouldn't have helped, what was changed, and follow-ups such as skew and lag alerts, explicit handling of null keys, and a load test at peak volume.",
+            text: "Run a blameless review: the timeline, how the skew happened, why scaling up wouldn't have helped, and follow-ups such as lag alerts and a load test.",
             impact: { trust: 35, integrity: 35, velocity: 20 },
             feedback: "A clear causal story plus concrete follow-ups shows the client the problem is understood and won't recur. Owners and dates for the follow-ups make it believable."
           },
           {
             id: "opt_lb3c",
-            text: "Keep it short: say the issue was a configuration problem that is now fixed, and recommend more reserved capacity for next year.",
+            text: "Keep it short, because everyone was up all night: say the issue was a configuration problem that is now fixed, and recommend more reserved capacity before next year's peak.",
             impact: { trust: -10, integrity: -20, velocity: 5 },
             feedback: "Leaving out the cause means the client can't stop it from happening again, and recommending capacity that wouldn't have helped looks like upselling."
           }
@@ -184,7 +184,7 @@ export const simulations = [
     ],
     debrief: {
       lesson: "When a distributed job falls over, find out where the work is piling up before you add capacity. Adding hardware won't fix one hot key or one oversized state partition.",
-      coreSkillsDemonstrated: [
+      coreSkills: [
         "Reading Spark UI stage and streaming metrics under pressure",
         "Handling skewed and null join keys in stateful streaming",
         "Knowing which changes a streaming checkpoint allows",
@@ -216,13 +216,13 @@ export const simulations = [
           },
           {
             id: "opt_ai1b",
-            text: "Take ownership. Recommend pausing pilot access, preserve the logs and traces, support the compliance team's incident process, and commit to a root-cause briefing at a set time. Say plainly that you can't promise 'never', but you can show the controls that close this path and the evidence behind them.",
+            text: "Take ownership: recommend pausing the pilot, preserve the logs, support the compliance process and set a time for the root cause. Say plainly that you can't promise 'never'.",
             impact: { trust: 30, integrity: 35, velocity: 10 },
             feedback: "Containing the problem, preserving evidence, and being candid about what can be guaranteed is what a compliance officer needs. Pausing costs some time but keeps the program alive."
           },
           {
             id: "opt_ai1c",
-            text: "Explain that LLMs are probabilistic, so occasional errors are expected, and that the pilot was meant to surface exactly this kind of issue.",
+            text: "Explain that LLMs are probabilistic, so occasional errors are expected in any system of this kind, and that the pilot was meant to surface exactly this sort of issue before production.",
             impact: { trust: -20, integrity: -10, velocity: -10 },
             feedback: "Part of this is true, but it skips the real failure. The model could only leak another member's SSN because retrieval handed it that data. Calling it model randomness hides a fixable access-control bug."
           }
@@ -235,13 +235,13 @@ export const simulations = [
         options: [
           {
             id: "opt_ai2a",
-            text: "Add firm instructions to the system prompt telling the model never to output SSNs or invent codes, then re-run the failing query to confirm.",
+            text: "Add firm instructions to the system prompt telling the model never to output SSNs or invent codes, with examples of good refusals, then re-run the failing query and a few variations to confirm.",
             impact: { trust: -15, integrity: -30, velocity: 15 },
             feedback: "Prompt instructions are easy to bypass and can't serve as an access control. The other member's data is still being retrieved. You have only asked the model not to repeat it."
           },
           {
             id: "opt_ai2b",
-            text: "Fix it in layers: restrict retrieval to the member and claim under review, enforced from the user's session rather than the prompt; re-index with identifiers removed where they aren't needed; constrain code output to a schema and check it against the ICD-10 code set; and add an output scanner for identifier patterns as a backstop.",
+            text: "Restrict retrieval to the claim under review, based on the user's session. Re-index without needless identifiers, check codes against ICD-10, and scan the output as a backstop.",
             impact: { trust: 35, integrity: 40, velocity: 20 },
             feedback: "The main fix is an authorization boundary in retrieval, so the model never sees data the user can't access. Schema validation catches invented codes, and the scanner is a backstop, not the main control."
           },
@@ -260,13 +260,13 @@ export const simulations = [
         options: [
           {
             id: "opt_ai3a",
-            text: "Present results from an adversarial test set built with the compliance team, including cross-member retrieval attempts and fabricated-code prompts. Report pass rates, every failure, residual risks, and a staged rollout with human review of all outputs at first.",
+            text: "Present results from an adversarial test set built with the compliance team: pass rates, every failure, remaining risks, and a staged rollout with human review.",
             impact: { trust: 35, integrity: 35, velocity: 20 },
             feedback: "Showing measured results, failures included, is more credible than claiming perfection. A staged rollout with human review lets the client expand access as evidence builds."
           },
           {
             id: "opt_ai3b",
-            text: "Present a clean result: 1,000 adversarial prompts with zero leaks, and declare the issue resolved.",
+            text: "Present a clean result: 1,000 adversarial prompts written by your team, covering every type of claim, with zero leaks. Declare the issue resolved and propose a date for the full launch.",
             impact: { trust: 5, integrity: -15, velocity: 10 },
             feedback: "Zero failures on a test set you designed only proves the set was limited. A careful CISO will ask who wrote the prompts and what they missed, and 'resolved' overstates what testing can show."
           },
@@ -281,7 +281,7 @@ export const simulations = [
     ],
     debrief: {
       lesson: "Enforce access control and data handling outside the model, in retrieval and validation code. Then show your evidence honestly, failures and remaining risks included, because regulated clients trust what they can measure.",
-      coreSkillsDemonstrated: [
+      coreSkills: [
         "Tracing an LLM failure through retrieval and generation",
         "Enforcing per-user authorization in retrieval",
         "Validating structured output against reference data",
@@ -378,7 +378,7 @@ export const simulations = [
     ],
     debrief: {
       lesson: "Behind most scope requests is something an executive needs to prove to their own audience. Find out what it is, then propose the smallest credible delivery that proves it, and offer options rather than a flat no.",
-      coreSkillsDemonstrated: [
+      coreSkills: [
         "Uncovering the goal behind a feature request",
         "Negotiating with options and trade-offs",
         "Managing your own account team",

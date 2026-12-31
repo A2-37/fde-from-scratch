@@ -91,7 +91,7 @@ The scoring functions live in `src/lib/` and take progress as arguments (`learnF
 
 Lesson `blocks` in `src/data/foundations.js` can be `p`, `list`, `steps`, `table`, `callout`, `timeline`, `diagram` or `check`.
 
-- `{ type: 'diagram', name }` renders `LESSON_DIAGRAMS[name]` from `src/lib/diagrams.js`. Any element with `data-action="select-diagram" data-diagram="<name>" data-value="<id>"` stores the choice in `state.diagrams` and swaps that card. The HTML button row is the keyboard and screen-reader path. SVG nodes are a pointer shortcut only, because an `<svg role="img">` hides its children from assistive technology.
+- `{ type: 'diagram', name }` renders `LESSON_DIAGRAMS[name]` from `src/lib/diagrams.js`. Any element with `data-action="select-diagram" data-diagram="<name>" data-value="<id>"` stores the choice in `state.diagrams` and swaps that card. The HTML button row is the keyboard and screen-reader path. SVG nodes are a pointer shortcut only, because an `<svg role="img">` hides its children from assistive technology. On phones a drawing keeps its full width and scrolls sideways, so set `--dg-w` to the width of its `viewBox`.
 - `{ type: 'check', id, question, options, answer, explain }` is a one-shot knowledge check. Check IDs are progress keys, so they must never change.
 
 `scripts/validate.mjs` fails on unknown diagram names, duplicate check IDs and out-of-range answers.
