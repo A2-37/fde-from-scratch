@@ -123,7 +123,7 @@ const state = {
   diagrams: {}                               // { diagramName: selected value }
 };
 
-const savedProgress = () => Object.fromEntries(Object.keys(PROGRESS_KEYS).map((key) => [key, store.get(key)]).filter(([key, value]) => isSaved(key, value)));
+const savedProgress = () => Object.fromEntries(Object.keys(PROGRESS_KEYS).map((key) => [key, unsaved.has(key) ? unsaved.get(key) : store.get(key)]).filter(([key, value]) => isSaved(key, value)));
 
 // Swaps all progress at once. If the browser cannot save the new one, the old one is put back.
 function replaceProgress(progress) {
@@ -141,6 +141,8 @@ function replaceProgress(progress) {
     if (before) write((key) => before[key]);
     return false;
   }
+  keys.forEach((key) => unsaved.delete(key)); // or the next save would write the old values back
+  showSaveNotice();
   stopTickerOnly();
   Object.assign(state, loadProgress(), { sim: null, drillTimer: null, revealTwist: {}, openStations: {}, onboard: null, quizIndex: 0 });
   return true;
