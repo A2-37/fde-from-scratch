@@ -1020,7 +1020,7 @@ function labTiles() {
   const tiles = [
     { href: '#/labs/projects', icon: 'wrench', tone: 'accent', title: 'Portfolio projects', text: `${portfolioProjects.length} mini-deployments with customer briefs and acceptance criteria. Each one becomes proof and an interview story.`, meta: `${projectsDone}/${portfolioProjects.length} shipped`, cta: 'Build' },
     { href: '#/labs/decomp', icon: 'timer', tone: 'amber', title: 'Decomp drill', text: `${decompPrompts.length} timed prompts with a five-phase scaffold, hints, a mid-drill twist and a self-score rubric.`, meta: `${drillsDone} drills completed`, cta: 'Start the clock' },
-    { href: '#/labs/simulator', icon: 'activity', tone: 'red', title: 'Field simulator', text: 'Branching client crises with live trust, integrity and velocity meters. Every choice has consequences.', meta: `${Object.keys(state.sims).length}/${simulations.length} missions run`, cta: 'Deploy' },
+    { href: '#/labs/simulator', icon: 'activity', tone: 'red', title: 'Field simulator', text: 'Client crises in stages, with live trust, integrity and velocity meters. Every choice moves them.', meta: `${Object.keys(state.sims).length}/${simulations.length} missions run`, cta: 'Deploy' },
     { href: '#/labs/stories', icon: 'message', tone: 'violet', title: 'Story bank', text: `${storyPrompts.length} behavioral prompts every FDE loop asks, written in STAR form and exportable as Markdown.`, meta: `${storiesDone}/${storyPrompts.length} stories written`, cta: 'Write' },
     { href: '#/labs/diagnostic', icon: 'target', tone: 'accent', title: 'Skill diagnostic', text: '15 scenario questions across the five pillars. Get a radar of your strengths, a recommended track and resources for your gaps.', meta: showResults ? 'Completed · retake anytime' : `${answered}/${diagnosticQuestions.length} answered`, cta: showResults ? 'View results' : diagnosticAction },
     { href: '#/labs/cases', icon: 'layers', tone: 'amber', title: 'Decomp cases', text: 'End-to-end architectures: entity models, ingestion, writeback and tradeoffs, the way strong candidates present them.', meta: `${Object.keys(state.studied).length}/${caseStudies.length} studied`, cta: 'Study' },
@@ -1169,6 +1169,9 @@ function gapPanel(pillarId, pillarName) {
 }
 
 /* ---------- Simulator ---------- */
+const netImpact = (option) => Object.values(option.impact).reduce((a, b) => a + b, 0);
+const callLabel = (good) => (good ? 'Strong call' : 'Costly call');
+const impactChips = (opt) => `<div class="deltas">${Object.entries(opt.impact).map(([k, v]) => `<span class="chip ${v >= 0 ? 'chip-accent' : 'chip-red'} chip-mono">${k} ${v >= 0 ? '+' : ''}${v}</span>`).join('')}</div>`;
 
 function viewSimulator([simId]) {
   const sim = simulations.find((s) => s.id === simId);
@@ -1180,7 +1183,7 @@ function viewSimulator([simId]) {
     return {
       title: 'Field simulator',
       html: `<div class="container">${head}
-        <header class="page-head"><div><span class="eyebrow eyebrow-accent"><span class="dot"></span>Field simulator</span><h1>Decisions under fire</h1><p class="lead">You're on-site. Something just broke. Each mission has branching stages and three live meters — client trust, technical integrity and deployment velocity. Keep all three up.</p></div></header>
+        <header class="page-head"><div><span class="eyebrow eyebrow-accent"><span class="dot"></span>Field simulator</span><h1>Decisions under fire</h1><p class="lead">You're on-site. Something just broke. Each mission runs in stages and has three live meters — client trust, technical integrity and deployment velocity. Keep all three up.</p></div></header>
         <div class="sim-grid">
           ${simulations.map((s) => `
             <a class="card card-link sim-card" href="#/labs/simulator/${s.id}">
@@ -1194,7 +1197,7 @@ function viewSimulator([simId]) {
     };
   }
 
-  if (!state.sim || state.sim.id !== sim.id) state.sim = { id: sim.id, idx: 0, ...SIM_START, picked: null };
+  if (!state.sim || state.sim.id !== sim.id) state.sim = { id: sim.id, idx: 0, ...SIM_START, picked: null, picks: [] };
   const run = state.sim;
   const finished = run.idx >= sim.stages.length;
   const meter = (label, v) => `<div><div class="meter-top"><span>${label}</span><strong>${v}</strong></div><div class="meter ${v >= 70 ? 'hi' : v >= 45 ? 'mid' : 'lo'}" role="meter" aria-label="${label}" aria-valuenow="${v}" aria-valuemin="0" aria-valuemax="100"><span style="width:${v}%"></span></div></div>`;
@@ -1212,12 +1215,23 @@ function viewSimulator([simId]) {
       <div class="spread mt-16"><div><div class="grade">${gradeFor(score)}</div><p class="muted mono" style="font-size:13px">COMPOSITE ${score}/100</p></div>
         <div class="btn-row"><button class="btn btn-secondary" type="button" data-action="sim-restart">${icon('reset')} Run again</button><a class="btn btn-primary" href="#/labs/simulator">Next mission ${icon('arrowRight')}</a></div></div>
       <div class="callout accent mt-24"><div class="callout-title">The lesson</div><p>${esc(sim.debrief.lesson)}</p></div>
-      <div class="mt-24"><div class="panel-title">Skills demonstrated</div><div class="chip-row">${sim.debrief.coreSkillsDemonstrated.map((s) => `<span class="chip chip-accent">${esc(s)}</span>`).join('')}</div></div>
+      <section class="mt-24" aria-labelledby="simRecap"><div class="panel-title" id="simRecap">Your choices</div>
+        <ol class="sim-recap">${sim.stages.map((stage, i) => {
+          const opt = stage.options.find((o) => o.id === run.picks[i]);
+          const good = netImpact(opt) >= 0;
+          return `<li class="feedback ${good ? 'good' : 'bad'}">
+            <div class="feedback-title">${icon(good ? 'check' : 'alert', 'icon-sm')} ${esc(stage.title)} · ${callLabel(good)}</div>
+            <p><strong>${esc(opt.text)}</strong></p>
+            <p>${esc(opt.feedback)}</p>
+            ${impactChips(opt)}
+          </li>`;
+        }).join('')}</ol></section>
+      <div class="mt-24"><div class="panel-title">Skills this mission tests</div><div class="chip-row">${sim.debrief.coreSkills.map((s) => `<span class="chip">${esc(s)}</span>`).join('')}</div></div>
     </div>`;
   } else {
     const stage = sim.stages[run.idx];
     const picked = stage.options.find((o) => o.id === run.picked);
-    const net = picked ? Object.values(picked.impact).reduce((a, b) => a + b, 0) : 0;
+    const net = picked ? netImpact(picked) : 0;
     main = `<div class="console-body">
       ${run.idx === 0 ? `<div class="callout amber"><div class="callout-title">Situation</div><p>${esc(sim.background)}</p></div>` : ''}
       <span class="eyebrow mt-24" style="display:flex">Stage ${run.idx + 1} of ${sim.stages.length}</span>
@@ -1231,9 +1245,9 @@ function viewSimulator([simId]) {
           </button>`).join('')}
       </div>
       ${picked ? `<div class="feedback ${net >= 0 ? 'good' : 'bad'}">
-        <div class="feedback-title">${icon(net >= 0 ? 'check' : 'alert', 'icon-sm')} ${net >= 0 ? 'Strong call' : 'Costly call'}</div>
+        <div class="feedback-title">${icon(net >= 0 ? 'check' : 'alert', 'icon-sm')} ${callLabel(net >= 0)}</div>
         <p>${esc(picked.feedback)}</p>
-        <div class="deltas">${Object.entries(picked.impact).map(([k, v]) => `<span class="chip ${v >= 0 ? 'chip-accent' : 'chip-red'} chip-mono">${k} ${v >= 0 ? '+' : ''}${v}</span>`).join('')}</div>
+        ${impactChips(picked)}
         <div class="mt-16"><button class="btn btn-primary" type="button" data-action="sim-next" data-key="sim-next">${run.idx + 1 < sim.stages.length ? 'Next stage' : 'View debrief'} ${icon('arrowRight')}</button></div>
       </div>` : ''}
     </div>`;
@@ -1931,6 +1945,7 @@ const ACTIONS = {
     const run = state.sim; const sim = simulations.find((s) => s.id === run.id);
     const opt = sim.stages[run.idx].options.find((o) => o.id === el.dataset.id);
     run.picked = opt.id;
+    run.picks.push(opt.id);
     applyImpact(run, opt.impact);
     rerender();
     app.querySelector('[data-key="sim-next"]')?.focus({ preventScroll: true });
